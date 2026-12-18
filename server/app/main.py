@@ -105,6 +105,8 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
             status = await backend.get_user(username)
         except TimekprError as e:
             raise HTTPException(status_code=503, detail=f"timekpr error: {e}")
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"timekpr backend error: {type(e).__name__}: {e}")
         if status is None:
             raise HTTPException(status_code=404, detail="user not found in timekpr")
         return status
@@ -142,6 +144,8 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
             known = dict(await backend.list_users())
         except TimekprError as e:
             raise HTTPException(status_code=503, detail=f"timekpr error: {e}")
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"timekpr backend error: {type(e).__name__}: {e}")
         summaries: list[UserSummary] = []
         for username in settings.users:
             if username not in known:
@@ -165,6 +169,8 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
                 await backend.set_time_left(username, operation, seconds)
         except TimekprError as e:
             raise HTTPException(status_code=409, detail=f"timekpr rejected the change: {e}")
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"timekpr backend error: {type(e).__name__}: {e}")
         # Re-read so the response reflects the daemon-confirmed state.
         return _to_status(await get_status_or_404(username))
 

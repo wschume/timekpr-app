@@ -119,27 +119,42 @@ class DBusTimekpr:
         self._lock = asyncio.Lock()
 
     async def _get_iface(self) -> Any:
+        from dbus_next import DBusError
+
         async with self._lock:
             if self._iface is None:
-                from dbus_next.aio import MessageBus
-                from dbus_next import BusType
+                try:
+                    from dbus_next.aio import MessageBus
+                    from dbus_next import BusType
 
-                bus = await MessageBus(busType=BusType.SYSTEM).connect()
-                introspection = await bus.introspect(DBUS_SERVICE, DBUS_PATH)
-                proxy = bus.get_proxy_object(DBUS_SERVICE, DBUS_PATH, introspection)
-                self._iface = proxy.get_interface(DBUS_ADMIN_IFACE)
+                    bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+                    introspection = await bus.introspect(DBUS_SERVICE, DBUS_PATH)
+                    proxy = bus.get_proxy_object(DBUS_SERVICE, DBUS_PATH, introspection)
+                    self._iface = proxy.get_interface(DBUS_ADMIN_IFACE)
+                except DBusError as e:
+                    raise TimekprError(f"cannot connect to timekprd: {e}")
+                except Exception as e:
+                    raise TimekprError(f"cannot connect to timekprd: {type(e).__name__}: {e}")
             return self._iface
 
-    async def list_users(self) -> list[tuple[str, str]]:
+    async def _call(self, method: str, *args: Any) -> Any:
+        """Call an admin-interface method, converting D-Bus errors to TimekprError."""
+        from dbus_next import DBusError
+
         iface = await self._get_iface()
-        result, message, users = await iface.call_get_user_list()
+        try:
+            return await getattr(iface, method)(*args)
+        except DBusError as e:
+            raise TimekprError(f"D-Bus call {method} failed: {e}")
+
+    async def list_users(self) -> list[tuple[str, str]]:
+        result, message, users = await self._call("call_get_user_list")
         if result != 0:
             raise TimekprError(f"getUserList failed: {message}")
         return [(str(u[0]), str(u[1])) for u in _unwrap(users)]
 
     async def get_user(self, username: str) -> UserStatus | None:
-        iface = await self._get_iface()
-        result, message, info = await iface.call_get_user_information(username, INFO_FULL)
+        result, message, info = await self._call("call_get_user_information", username, INFO_FULL)
         if result != 0:
             return None  # timekpr does not know this user
         info = _unwrap(info)
@@ -154,13 +169,11 @@ class DBusTimekpr:
         return status_from_info(username, display_name, info)
 
     async def set_time_left(self, username: str, operation: str, seconds: int) -> None:
-        iface = await self._get_iface()
-        result, message = await iface.call_set_time_left(username, operation, int(seconds))
+        result, message = await self._call("call_set_time_left", username, operation, int(seconds))
         if result != 0:
             raise TimekprError(message or "setTimeLeft rejected")
 
     async def set_playtime_left(self, username: str, operation: str, seconds: int) -> None:
-        iface = await self._get_iface()
-        result, message = await iface.call_set_play_time_left(username, operation, int(seconds))
+        result, message = await self._call("call_set_play_time_left", username, operation, int(seconds))
         if result != 0:
             raise TimekprError(message or "setPlayTimeLeft rejected")

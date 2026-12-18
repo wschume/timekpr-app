@@ -110,6 +110,18 @@ def test_timekpr_rejection_maps_to_409(
     assert "daemon says no" in response.json()["detail"]
 
 
+def test_unexpected_backend_error_maps_to_503(
+    client: TestClient, auth_headers: dict, backend: FakeTimekpr, monkeypatch
+):
+    async def broken(username):
+        raise TypeError("some coding bug")
+
+    monkeypatch.setattr(backend, "get_user", broken)
+    response = client.get("/api/v1/users/lennard", headers=auth_headers)
+    assert response.status_code == 503
+    assert "TypeError" in response.json()["detail"]
+
+
 def test_status_endpoint(client: TestClient, auth_headers: dict):
     response = client.get("/api/v1/status", headers=auth_headers)
     assert response.status_code == 200
