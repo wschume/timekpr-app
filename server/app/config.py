@@ -40,7 +40,17 @@ class Settings(BaseModel):
 
 def load_settings(path: str | None = None) -> Settings:
     config_path = Path(path or os.environ.get("TIMEKPR_API_CONFIG", DEFAULT_CONFIG_PATH))
-    data = yaml.safe_load(config_path.read_text()) or {}
+    try:
+        raw = config_path.read_text()
+    except FileNotFoundError:
+        raise SystemExit(
+            f"Config file not found: {config_path}\n"
+            "Create it from deploy/config.example.yaml (deploy/setup-wobbly.md step 3):\n"
+            f"  sudo cp deploy/config.example.yaml {config_path}\n"
+            f"  sudo editor {config_path}      # set password + users allowlist\n"
+            f"  sudo chmod 600 {config_path}"
+        )
+    data = yaml.safe_load(raw) or {}
     settings = Settings(**data)
     if not settings.token_secret:
         settings.token_secret = _load_or_create_secret(config_path.parent)
