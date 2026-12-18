@@ -1,0 +1,29 @@
+# Python (server/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Gradle / Compose Multiplatform (client/)
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+local.properties
+
+# Android
+*.iml
+.idea/
+captures/
+.android/
+
+# IDEs / OS
+*.swp
+.DS_Store
+
+# Secrets & machine-local material — never commit
+config.yaml
+*.pem
+*.key
+*.crt

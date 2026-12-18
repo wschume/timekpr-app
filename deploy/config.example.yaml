@@ -1,0 +1,12 @@
+# Copy to /etc/timekpr-api/config.yaml on wobbly (root:root, chmod 600).
+# The real config.yaml is git-ignored — never commit the actual password.
+
+# MVP: single hard-coded login password (storing a bcrypt hash is recommended).
+password: "change-me"
+
+# Allowlist: the ONLY users the API lists and may modify.
+# timekpr on wobbly also knows media_control and niklas — they stay invisible (404).
+users:
+  - lennard
+  - anna
+  - maja
