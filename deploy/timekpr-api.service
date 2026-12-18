@@ -1,0 +1,25 @@
+[Unit]
+Description=timekpr-api — REST API for timekpr-next remote management
+After=network-online.target timekpr.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/timekpr-api/server
+Environment=TIMEKPR_API_CONFIG=/etc/timekpr-api/config.yaml
+ExecStart=/opt/timekpr-api/.venv/bin/uvicorn app.main:create_app_from_env --factory --host 0.0.0.0 --port 443 --ssl-certfile /etc/timekpr-api/cert.pem --ssl-keyfile /etc/timekpr-api/key.pem
+Restart=always
+RestartSec=5
+
+# Hardening (root + system D-Bus access required; config dir must stay writable
+# for the generated token_secret)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/etc/timekpr-api
+
+[Install]
+WantedBy=multi-user.target

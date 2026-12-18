@@ -1,7 +1,7 @@
 # Copy to /etc/timekpr-api/config.yaml on wobbly (root:root, chmod 600).
 # The real config.yaml is git-ignored — never commit the actual password.
 
-# MVP: single hard-coded login password (storing a bcrypt hash is recommended).
+# MVP: single hard-coded login password.
 password: "change-me"
 
 # Allowlist: the ONLY users the API lists and may modify.
@@ -10,3 +10,20 @@ users:
   - lennard
   - anna
   - maja
+
+# Optional: session token signing secret. If absent, one is generated on first
+# start and stored in /etc/timekpr-api/token_secret (root-only, chmod 600).
+# token_secret: "..."
+
+# Session token lifetime (default 30 days).
+# token_ttl_seconds: 2592000
+
+server_name: "wobbly"
+
+# "dbus" = production (talks to timekprd, requires root).
+# "fake" = local development without timekpr (demo data).
+timekpr_backend: "dbus"
+
+# Optional: directory with the Compose Multiplatform web build (wasmJs output).
+# When set, the server serves the web dashboard at https://wobbly/.
+# static_dir: "/opt/timekpr-api/web"

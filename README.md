@@ -5,8 +5,14 @@ Remote management for [timekpr-next](https://launchpad.net/timekpr-next) on a ho
 and Android app built from one shared codebase to view and change users' remaining time
 and playtime.
 
-**Status: planning phase.** The plan is decided; implementation has not started.
-Next step: milestone 1 (D-Bus spike on wobbly), see `docs/PLAN.md` §10.
+**Status: server MVP implemented and tested; client scaffolded (not yet built).**
+
+- Milestone 1 (D-Bus spike on wobbly): **done** — contract verified, see `docs/wobbly-recon.md`.
+- Milestone 2 (API MVP): **done** — `server/`, 18 pytest tests + curl smoke test pass.
+  Run locally with the fake backend (see `server/README.md`).
+- Milestone 3 (shared UI): **scaffolded** — `client/` Compose Multiplatform code written,
+  not yet built (needs JDK + Android SDK).
+- Milestones 4–5 (hardening, polish): open. Deploy artifacts ready in `deploy/`.
 
 ## Repo layout
 

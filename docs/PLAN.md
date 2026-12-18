@@ -345,13 +345,13 @@ once:
 
 ## 10. Milestones
 
-| # | Milestone | Deliverable |
-|---|---|---|
-| 1 | **D-Bus spike** (recon already done, §4) | Root Python script on wobbly calling `getUserList` / `getUserConfigurationAndInformation`; confirm `infoLvl` semantics; round-trip `setTimeLeft` on a test user and observe the session notification. |
-| 2 | **API MVP + UI spike** | FastAPI service with password login, `GET /users`, `GET /users/{u}`, time-left/playtime-left mutation via D-Bus; systemd unit with direct TLS; tested with curl. Spike: verify Compose for Web (Kotlin/Wasm) runs the shared UI acceptably in the browser. |
-| 3 | **Shared UI MVP** | Login screen, user list, user detail with quick actions — running as web build served by FastAPI *and* as Android app from the same code. |
-| 4 | **Hardening** | Login rate-limiting, validation, audit log, systemd/firewall hardening (LAN subnet only), cert trust documented for browser + Android. |
-| 5 | **Polish** | Android widget, notifications, signed release build. |
+| # | Milestone | Deliverable | Status |
+|---|---|---|---|
+| 1 | **D-Bus spike** (recon already done, §4) | Root Python script on wobbly calling `getUserList` / `getUserInformation`; confirm `infoLvl` semantics; round-trip `setTimeLeft` on a test user and observe the session notification. | **Done** (read-only parts; contract in `wobbly-recon.md`). `setTimeLeft` round-trip still pending — needs root on wobbly. |
+| 2 | **API MVP** | FastAPI service with password login, `GET /users`, `GET /users/{u}`, time-left/playtime-left mutation via D-Bus; systemd unit with direct TLS; tested with curl. | **Done** (`server/`): 18 tests + smoke test pass; D-Bus backend written but not yet run against real timekprd (needs root deployment). |
+| 3 | **Shared UI MVP** | Login screen, user list, user detail with quick actions — running as web build served by FastAPI *and* as Android app from the same code. | **Scaffolded** (`client/`): code written, not yet built. |
+| 4 | **Hardening** | Login rate-limiting, validation, audit log, systemd/firewall hardening (LAN subnet only), cert trust documented for browser + Android. | Partially done (rate limiting, validation, systemd unit, setup docs); audit log open. |
+| 5 | **Polish** | Android widget, notifications, signed release build. | Open. |
 
 ---
 

@@ -1,0 +1,214 @@
+"""FastAPI application: auth, user status, time adjustments, static web build.
+
+Run in production (as root on wobbly):
+
+    uvicorn app.main:create_app_from_env --factory \
+        --host 0.0.0.0 --port 443 \
+        --ssl-certfile /etc/timekpr-api/cert.pem \
+        --ssl-keyfile /etc/timekpr-api/key.pem
+
+Config file path is read from TIMEKPR_API_CONFIG (default /etc/timekpr-api/config.yaml).
+"""
+
+from __future__ import annotations
+
+import secrets
+import subprocess
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
+
+from .auth import Auth, LoginRateLimiter
+from .config import Settings, load_settings
+from .fake_backend import FakeTimekpr
+from .models import (
+    LoginRequest,
+    LoginResponse,
+    StatusResponse,
+    TimeAdjustRequest,
+    UserStatus,
+    UserSummary,
+)
+from .timekpr import DBusTimekpr, TimekprBackend, TimekprError, UserStatus as TkUserStatus
+
+API_VERSION = "0.1.0"
+_api_prefix = "/api/v1"
+
+
+def _to_summary(status: TkUserStatus) -> UserSummary:
+    return UserSummary(
+        username=status.username,
+        display_name=status.display_name,
+        logged_in=status.logged_in,
+        time_left_seconds=status.time_left_seconds,
+        playtime_left_seconds=status.playtime_left_seconds,
+        daily_limit_seconds=status.daily_limit_seconds,
+    )
+
+
+def _to_status(status: TkUserStatus) -> UserStatus:
+    return UserStatus(
+        **_to_summary(status).model_dump(),
+        playtime_enabled=status.playtime_enabled,
+        playtime_limit_seconds=status.playtime_limit_seconds,
+        limits_per_weekdays=status.limits_per_weekdays,
+        playtime_limits_per_weekdays=status.playtime_limits_per_weekdays,
+        allowed_weekdays=status.allowed_weekdays,
+        lockout_type=status.lockout_type,
+    )
+
+
+def _timekpr_version() -> str:
+    try:
+        out = subprocess.run(
+            ["dpkg-query", "-W", "-f=${Version}", "timekpr-next"],
+            capture_output=True, text=True, timeout=5,
+        )
+        return out.stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
+    auth = Auth(settings.token_secret or "", settings.token_ttl_seconds)
+    rate_limiter = LoginRateLimiter()
+    bearer = HTTPBearer(auto_error=False)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield  # backend connects lazily on first use
+
+    app = FastAPI(title="timekpr-api", version=API_VERSION, lifespan=lifespan)
+
+    def current_session(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    ) -> str:
+        if credentials is None:
+            raise HTTPException(status_code=401, detail="missing bearer token")
+        sid = auth.verify_token(credentials.credentials)
+        if sid is None:
+            raise HTTPException(status_code=401, detail="invalid or expired token")
+        return sid
+
+    def allowed_username(username: str) -> str:
+        if username not in settings.users:
+            # Not in the API's allowlist — invisible, even if timekpr knows the user.
+            raise HTTPException(status_code=404, detail="user not found")
+        return username
+
+    async def get_status_or_404(username: str) -> TkUserStatus:
+        try:
+            status = await backend.get_user(username)
+        except TimekprError as e:
+            raise HTTPException(status_code=503, detail=f"timekpr error: {e}")
+        if status is None:
+            raise HTTPException(status_code=404, detail="user not found in timekpr")
+        return status
+
+    # ---------- auth ----------
+
+    @app.post(f"{_api_prefix}/auth/login", response_model=LoginResponse)
+    def login(body: LoginRequest, request: Request) -> LoginResponse:
+        client_ip = request.client.host if request.client else "unknown"
+        if rate_limiter.is_blocked(client_ip):
+            raise HTTPException(status_code=429, detail="too many failed logins, try again later")
+        if not auth.check_password(body.password, settings.password):
+            rate_limiter.register_failure(client_ip)
+            raise HTTPException(status_code=401, detail="wrong password")
+        rate_limiter.register_success(client_ip)
+        sid = secrets.token_urlsafe(16)
+        return LoginResponse(
+            token=auth.create_token(sid),
+            expires_in=settings.token_ttl_seconds,
+        )
+
+    # ---------- status & users ----------
+
+    @app.get(f"{_api_prefix}/status", response_model=StatusResponse)
+    def status(_: str = Depends(current_session)) -> StatusResponse:
+        return StatusResponse(
+            server=settings.server_name,
+            api_version=API_VERSION,
+            timekpr_version=_timekpr_version(),
+        )
+
+    @app.get(f"{_api_prefix}/users", response_model=list[UserSummary])
+    async def list_users(_: str = Depends(current_session)) -> list[UserSummary]:
+        try:
+            known = dict(await backend.list_users())
+        except TimekprError as e:
+            raise HTTPException(status_code=503, detail=f"timekpr error: {e}")
+        summaries: list[UserSummary] = []
+        for username in settings.users:
+            if username not in known:
+                continue  # allowlist user not configured in timekpr — skip
+            status = await get_status_or_404(username)
+            summaries.append(_to_summary(status))
+        return summaries
+
+    @app.get(f"{_api_prefix}/users/{{username}}", response_model=UserStatus)
+    async def get_user(username: str = Depends(allowed_username), _: str = Depends(current_session)) -> UserStatus:
+        return _to_status(await get_status_or_404(username))
+
+    # ---------- modifying time ----------
+
+    async def _adjust(username: str, body: TimeAdjustRequest, playtime: bool) -> UserStatus:
+        operation, seconds = body.to_operation()
+        try:
+            if playtime:
+                await backend.set_playtime_left(username, operation, seconds)
+            else:
+                await backend.set_time_left(username, operation, seconds)
+        except TimekprError as e:
+            raise HTTPException(status_code=409, detail=f"timekpr rejected the change: {e}")
+        # Re-read so the response reflects the daemon-confirmed state.
+        return _to_status(await get_status_or_404(username))
+
+    @app.post(f"{_api_prefix}/users/{{username}}/time-left", response_model=UserStatus)
+    async def adjust_time_left(
+        body: TimeAdjustRequest,
+        username: str = Depends(allowed_username),
+        _: str = Depends(current_session),
+    ) -> UserStatus:
+        return await _adjust(username, body, playtime=False)
+
+    @app.post(f"{_api_prefix}/users/{{username}}/playtime-left", response_model=UserStatus)
+    async def adjust_playtime_left(
+        body: TimeAdjustRequest,
+        username: str = Depends(allowed_username),
+        _: str = Depends(current_session),
+    ) -> UserStatus:
+        return await _adjust(username, body, playtime=True)
+
+    # ---------- static web build (Compose Multiplatform wasmJs output) ----------
+
+    static_dir = Path(settings.static_dir) if settings.static_dir else None
+    if static_dir and static_dir.is_dir():
+        index = static_dir / "index.html"
+
+        @app.get("/", include_in_schema=False)
+        def web_index() -> FileResponse:
+            return FileResponse(index)
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def web_spa(full_path: str) -> FileResponse:
+            candidate = (static_dir / full_path).resolve()
+            if candidate.is_file() and str(candidate).startswith(str(static_dir.resolve())):
+                return FileResponse(candidate)
+            return FileResponse(index)  # SPA route fallback
+
+    return app
+
+
+def create_app_from_env() -> FastAPI:
+    """uvicorn --factory entry point (production)."""
+    settings = load_settings()
+    if settings.timekpr_backend == "fake":
+        backend: TimekprBackend = FakeTimekpr()
+    else:
+        backend = DBusTimekpr()
+    return create_app(settings, backend)
