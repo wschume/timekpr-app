@@ -5,15 +5,18 @@ Remote management for [timekpr-next](https://launchpad.net/timekpr-next) on a ho
 and Android app built from one shared codebase to view and change users' remaining time
 and playtime.
 
-**Status: server MVP live-verified on wobbly; client rebuilt in TypeScript (web build verified, Android not yet compiled).**
+**Status: server MVP live on wobbly; shared UI done — web dashboard deployed at `https://wobbly/`, Android app working on a Pixel 8 emulator with live timekpr data.**
 
 - Milestone 1 (D-Bus spike on wobbly): **done** — contract verified, see `docs/wobbly-recon.md`.
 - Milestone 2 (API MVP): **done** — `server/`, 18 pytest tests + curl smoke test pass.
   Run locally with the fake backend (see `server/README.md`).
-- Milestone 3 (shared UI): **in progress** — `client/` is now Vite + React + TypeScript
+- Milestone 3 (shared UI): **done** (2026-12-19) — `client/` is Vite + React + TypeScript
   with Capacitor for Android (replaces the Compose Multiplatform scaffold, preserved on
-  the `compose-client-wip` branch). Web build verified end-to-end against the fake
-  backend; Android project generated, not yet compiled (needs JDK + Android SDK).
+  the `compose-client-wip` branch). Web build deployed on wobbly (`/opt/timekpr-api/web`);
+  Android app (debug APK) verified on a Pixel 8 emulator: login, user list, user detail,
+  and ±15/±30 min adjustments all work against live timekprd data. Fixes found via the
+  emulator: cert pinning for wobbly's self-signed cert, CORS for the Capacitor origin,
+  Android 15 edge-to-edge safe areas.
 - Milestones 4–5 (hardening, polish): open. Deploy artifacts ready in `deploy/`.
 
 ## Repo layout
