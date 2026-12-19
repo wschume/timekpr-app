@@ -195,14 +195,6 @@ export function UserDetailScreen({
                 + 15 min playtime
               </button>
             </div>
-            <p
-              className="login-state"
-              style={{ color: status.logged_in ? "var(--status-good)" : "var(--on-surface-variant)" }}
-            >
-              ● {status.logged_in
-                ? "Logged in · changes apply immediately"
-                : "Offline · changes apply at next login"}
-            </p>
           </>
         )}
       </div>
