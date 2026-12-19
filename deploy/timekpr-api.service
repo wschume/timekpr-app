@@ -1,7 +1,13 @@
 [Unit]
 Description=timekpr-api — REST API for timekpr-next remote management
-After=network-online.target timekpr.service
-Wants=network-online.target
+After=network-online.target
+Wants=network-online.target timekpr.service
+# NOTE: do NOT add "After=timekpr.service" here. The timekpr-next package unit
+# has After=multi-user.target, and since this unit is WantedBy=multi-user.target
+# that creates an ordering cycle — systemd then silently deletes this unit's
+# start job at boot (observed 2026-12-19: service enabled but inactive after
+# every reboot, no error entries). The API reaches timekprd via D-Bus; if the
+# daemon is not up yet, requests simply fail until it is.
 
 [Service]
 Type=simple
