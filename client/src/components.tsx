@@ -2,7 +2,16 @@
 import type { ReactNode } from "react";
 import { formatDuration, statusColor, type Theme } from "./theme";
 
-export const BUYMEACOFFEE_URL = "https://www.buymeacoffee.com/woltan";
+/**
+ * BuyMeACoffee URL built from the local, git-ignored settings file
+ * (client/.env.local — see .env.example). Null when no username is
+ * configured; the button is then not rendered. Personal account
+ * details must never be committed.
+ */
+const bmcUsername = (import.meta.env.VITE_BUYMEACOFFEE_USERNAME as string | undefined)?.trim();
+export const BUYMEACOFFEE_URL: string | null = bmcUsername
+  ? `https://www.buymeacoffee.com/${bmcUsername}`
+  : null;
 
 export function AppTitleBar({
   title,
@@ -51,7 +60,8 @@ export function AppTitleBar({
 }
 
 /** BuyMeACoffee cup button — yellow circle with a coffee cup. */
-export function BuyMeACoffeeButton({ url = BUYMEACOFFEE_URL }: { url?: string }) {
+export function BuyMeACoffeeButton({ url = BUYMEACOFFEE_URL }: { url?: string | null }) {
+  if (!url) return null; // hidden when no username is configured
   return (
     <a
       className="bmc-button"

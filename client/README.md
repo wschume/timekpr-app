@@ -9,8 +9,18 @@ preserved on the `compose-client-wip` branch):
   `https://wobbly` (absolute URL, see `src/api.ts`).
 
 Screens: login → user list → user detail with quick time/playtime adjustments.
-Dark + light theme (follows system, toggle persisted), BuyMeACoffee button in the
-title bar (https://www.buymeacoffee.com/woltan, `src/components.tsx`).
+Dark + light theme (follows system, toggle persisted). The title-bar BuyMeACoffee
+button reads its username from the git-ignored `client/.env.local` and is hidden
+when no username is configured.
+
+### Local settings (never committed)
+
+```bash
+cp .env.example .env.local   # then edit VITE_BUYMEACOFFEE_USERNAME
+```
+
+`.env.local` is ignored by Git (`*.local` in `.gitignore`) — personal account
+details stay out of the repository.
 
 ## Layout
 
