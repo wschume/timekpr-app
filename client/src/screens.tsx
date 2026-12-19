@@ -64,6 +64,7 @@ export function UserListScreen({
   error,
   onRefresh,
   onUserClick,
+  onLogout,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
@@ -72,10 +73,11 @@ export function UserListScreen({
   error: string | null;
   onRefresh: () => void;
   onUserClick: (username: string) => void;
+  onLogout: () => void;
 }) {
   return (
     <div className="screen">
-      <AppTitleBar title="wobbly" theme={theme} onToggleTheme={onToggleTheme} />
+      <AppTitleBar title="wobbly" theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
       <div className="scroll-body">
         {busy && <LoadingIndicator />}
         {error && <ErrorText message={error} />}
@@ -123,6 +125,7 @@ export function UserDetailScreen({
   onBack,
   onAdjustTime,
   onAdjustPlaytime,
+  onLogout,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
@@ -132,6 +135,7 @@ export function UserDetailScreen({
   onBack: () => void;
   onAdjustTime: (deltaSeconds: number) => void;
   onAdjustPlaytime: (deltaSeconds: number) => void;
+  onLogout: () => void;
 }) {
   return (
     <div className="screen">
@@ -140,6 +144,7 @@ export function UserDetailScreen({
         theme={theme}
         onToggleTheme={onToggleTheme}
         onBack={onBack}
+        onLogout={onLogout}
       />
       <div className="scroll-body">
         {busy && <LoadingIndicator />}
