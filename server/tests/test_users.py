@@ -10,12 +10,12 @@ def test_users_lists_only_allowlisted_known_users(client: TestClient, auth_heade
     response = client.get("/api/v1/users", headers=auth_headers)
     assert response.status_code == 200
     usernames = [u["username"] for u in response.json()]
-    # niklas is known to timekpr but not allowlisted; ghost is allowlisted but unknown
-    assert usernames == ["lennard", "anna", "maja"]
+    # demo-user-4 is known to timekpr but not allowlisted; demo-ghost is allowlisted but unknown
+    assert usernames == ["demo-user-1", "demo-user-2", "demo-user-3"]
 
 
 def test_user_detail_online_uses_realtime_values(client: TestClient, auth_headers: dict):
-    response = client.get("/api/v1/users/lennard", headers=auth_headers)
+    response = client.get("/api/v1/users/demo-user-1", headers=auth_headers)
     assert response.status_code == 200
     body = response.json()
     assert body["logged_in"] is True
@@ -28,7 +28,7 @@ def test_user_detail_online_uses_realtime_values(client: TestClient, auth_header
 
 
 def test_user_detail_offline_uses_saved_values(client: TestClient, auth_headers: dict):
-    response = client.get("/api/v1/users/anna", headers=auth_headers)
+    response = client.get("/api/v1/users/demo-user-2", headers=auth_headers)
     assert response.status_code == 200
     body = response.json()
     assert body["logged_in"] is False
@@ -36,55 +36,55 @@ def test_user_detail_offline_uses_saved_values(client: TestClient, auth_headers:
 
 
 def test_non_allowlisted_user_is_404_even_if_timekpr_knows_it(client: TestClient, auth_headers: dict):
-    assert client.get("/api/v1/users/niklas", headers=auth_headers).status_code == 404
+    assert client.get("/api/v1/users/demo-user-4", headers=auth_headers).status_code == 404
     response = client.post(
-        "/api/v1/users/niklas/time-left", headers=auth_headers, json={"delta_seconds": 60}
+        "/api/v1/users/demo-user-4/time-left", headers=auth_headers, json={"delta_seconds": 60}
     )
     assert response.status_code == 404
 
 
 def test_allowlisted_but_unknown_user_is_404(client: TestClient, auth_headers: dict):
-    assert client.get("/api/v1/users/ghost", headers=auth_headers).status_code == 404
+    assert client.get("/api/v1/users/demo-ghost", headers=auth_headers).status_code == 404
 
 
 def test_adjust_time_left_delta(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
     response = client.post(
-        "/api/v1/users/lennard/time-left", headers=auth_headers, json={"delta_seconds": 900}
+        "/api/v1/users/demo-user-1/time-left", headers=auth_headers, json={"delta_seconds": 900}
     )
     assert response.status_code == 200
     assert response.json()["time_left_seconds"] == 6300  # 5400 + 900
-    assert ("lennard", "+", 900, False) in backend.calls
+    assert ("demo-user-1", "+", 900, False) in backend.calls
 
 
 def test_adjust_time_left_negative_delta(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
     response = client.post(
-        "/api/v1/users/lennard/time-left", headers=auth_headers, json={"delta_seconds": -600}
+        "/api/v1/users/demo-user-1/time-left", headers=auth_headers, json={"delta_seconds": -600}
     )
     assert response.status_code == 200
     assert response.json()["time_left_seconds"] == 4800
-    assert ("lennard", "-", 600, False) in backend.calls
+    assert ("demo-user-1", "-", 600, False) in backend.calls
 
 
 def test_adjust_time_left_absolute(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
     response = client.post(
-        "/api/v1/users/anna/time-left", headers=auth_headers, json={"value_seconds": 1800}
+        "/api/v1/users/demo-user-2/time-left", headers=auth_headers, json={"value_seconds": 1800}
     )
     assert response.status_code == 200
     assert response.json()["time_left_seconds"] == 1800
-    assert ("anna", "=", 1800, False) in backend.calls
+    assert ("demo-user-2", "=", 1800, False) in backend.calls
 
 
 def test_adjust_playtime_left(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
     response = client.post(
-        "/api/v1/users/maja/playtime-left", headers=auth_headers, json={"delta_seconds": 300}
+        "/api/v1/users/demo-user-3/playtime-left", headers=auth_headers, json={"delta_seconds": 300}
     )
     assert response.status_code == 200
     assert response.json()["playtime_left_seconds"] == 480  # 180 + 300
-    assert ("maja", "+", 300, True) in backend.calls
+    assert ("demo-user-3", "+", 300, True) in backend.calls
 
 
 def test_adjust_validation(client: TestClient, auth_headers: dict):
-    url = "/api/v1/users/lennard/time-left"
+    url = "/api/v1/users/demo-user-1/time-left"
     # neither field
     assert client.post(url, headers=auth_headers, json={}).status_code == 422
     # both fields
@@ -104,7 +104,7 @@ def test_timekpr_rejection_maps_to_409(
 
     monkeypatch.setattr(backend, "set_time_left", reject)
     response = client.post(
-        "/api/v1/users/lennard/time-left", headers=auth_headers, json={"delta_seconds": 60}
+        "/api/v1/users/demo-user-1/time-left", headers=auth_headers, json={"delta_seconds": 60}
     )
     assert response.status_code == 409
     assert "daemon says no" in response.json()["detail"]
@@ -117,7 +117,7 @@ def test_unexpected_backend_error_maps_to_503(
         raise TypeError("some coding bug")
 
     monkeypatch.setattr(backend, "get_user", broken)
-    response = client.get("/api/v1/users/lennard", headers=auth_headers)
+    response = client.get("/api/v1/users/demo-user-1", headers=auth_headers)
     assert response.status_code == 503
     assert "TypeError" in response.json()["detail"]
 

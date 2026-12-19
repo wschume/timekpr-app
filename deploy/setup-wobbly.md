@@ -33,7 +33,7 @@ Client trust (once per device):
 
 ```bash
 sudo cp deploy/config.example.yaml /etc/timekpr-api/config.yaml
-sudo $EDITOR /etc/timekpr-api/config.yaml   # set password; users: lennard, anna, maja
+sudo $EDITOR /etc/timekpr-api/config.yaml   # set password; users: demo-user-1, demo-user-2, demo-user-3
 sudo chmod 600 /etc/timekpr-api/config.yaml
 ```
 

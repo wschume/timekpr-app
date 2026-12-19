@@ -32,11 +32,11 @@ client/
 ## Develop locally (web)
 
 ```bash
-# 1. fake backend (demo users lennard/anna/maja), see server/README.md
+# 1. fake backend (demo users demo-user-1/demo-user-2/demo-user-3), see server/README.md
 cd ../server
 cat > /tmp/tk-dev-config.yaml <<EOF
 password: "dev-pw"
-users: [lennard, anna, maja]
+users: [demo-user-1, demo-user-2, demo-user-3]
 token_secret: "dev-secret"
 timekpr_backend: "fake"
 EOF

@@ -31,3 +31,8 @@ config.yaml
 *.pem
 *.key
 *.crt
+.env.local
+.env.*.local
+
+# Local tool configuration (contains personal identifiers)
+.vibe/

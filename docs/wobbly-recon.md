@@ -7,7 +7,7 @@ Source: `docs/PLAN.md` §4. Spike completed during milestone 1.
 - Binaries: `/usr/bin/timekpra` (admin CLI), `timekprc` (client), `timekprd` (daemon).
 - Daemon: `python3 /usr/lib/python3/dist-packages/timekpr/server/timekprd.py`,
   systemd `timekpr.service`, runs as root.
-- sudo on wobbly requires a password (no passwordless sudo); user `niklas` is **not**
+- sudo on wobbly requires a password (no passwordless sudo); user `demo-user-4` is **not**
   in the `timekpr` group → admin D-Bus calls are denied for the SSH user
   (verified: `org.freedesktop.DBus.Error.AccessDenied`). **The API service must run as root.**
 
@@ -22,9 +22,9 @@ Source: `docs/PLAN.md` §4. Spike completed during milestone 1.
   `LAST_CHECKED`; `[<user>.PLAYTIME]`: `PLAYTIME_SPENT_BALANCE/DAY`.
 - **Time left is NOT stored; computed as limit − spent.**
 - Files are world-readable (rw-r--r--), owned by root.
-- Configured users: anna, lennard, maja, media_control, niklas (+ `USER` template).
-  The API exposes only its allowlist: **lennard, anna, maja**.
-- Example lennard: `LIMITS_PER_WEEKDAYS = 0;0;0;0;2700;3600;3600` (45 min Fri, 60 min Sat/Sun),
+- Configured users: demo-user-2, demo-user-1, demo-user-3, demo-service-1, demo-user-4 (+ `USER` template).
+  The API exposes only its allowlist: **demo-user-1, demo-user-2, demo-user-3**.
+- Example demo-user-1: `LIMITS_PER_WEEKDAYS = 0;0;0;0;2700;3600;3600` (45 min Fri, 60 min Sat/Sun),
   `PLAYTIME_LIMITS_PER_WEEKDAYS = 0;0;0;0;900;900;900`, activities firefox/chromium/brave,
   `LOCKOUT_TYPE = terminate`.
 

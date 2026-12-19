@@ -5,9 +5,9 @@ TIMEKPR_API_CONFIG environment variable):
 
     password: "..."          # MVP hard-coded login password
     users:                   # allowlist — the ONLY users the API lists and may modify
-      - lennard
-      - anna
-      - maja
+      - demo-user-1
+      - demo-user-2
+      - demo-user-3
     token_secret: "..."      # optional; generated + persisted next to the config if absent
     token_ttl_seconds: 2592000
     server_name: "wobbly"
