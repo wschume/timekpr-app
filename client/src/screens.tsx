@@ -180,6 +180,20 @@ export function UserDetailScreen({
                   <button
                     className="button outlined"
                     style={{ color: "var(--status-bad)" }}
+                    onClick={() => onAdjustTime(-300)}
+                  >
+                    − 5 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-good)" }}
+                    onClick={() => onAdjustTime(300)}
+                  >
+                    + 5 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-bad)" }}
                     onClick={() => onAdjustTime(-900)}
                   >
                     − 15 min
