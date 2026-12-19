@@ -2,8 +2,7 @@
 import type { ReactNode } from "react";
 import { formatDuration, statusColor, type Theme } from "./theme";
 
-// TODO: real BuyMeACoffee name
-export const BUYMEACOFFEE_URL = "https://www.buymeacoffee.com/yourname";
+export const BUYMEACOFFEE_URL = "https://www.buymeacoffee.com/woltan";
 
 export function AppTitleBar({
   title,

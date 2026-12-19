@@ -10,7 +10,7 @@ preserved on the `compose-client-wip` branch):
 
 Screens: login → user list → user detail with quick time/playtime adjustments.
 Dark + light theme (follows system, toggle persisted), BuyMeACoffee button in the
-title bar (TODO: real BMC name in `src/components.tsx`).
+title bar (https://www.buymeacoffee.com/woltan, `src/components.tsx`).
 
 ## Layout
 
