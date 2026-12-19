@@ -1,0 +1,7 @@
+{
+  "appId": "app.timekprapp.remote",
+  "appName": "Timekpr Remote",
+  "webDir": "dist"
+  ,
+  "comment": "The app talks to https://wobbly (self-signed cert, docs/PLAN.md §7). Android's WebView rejects self-signed certificates by default: install wobbly's cert on the device (user CA) — the Android project's network_security_config trusts user-installed CAs. Alternative to bundling: \"server\": { \"url\": \"https://wobbly\" } to load the web app straight from the server (also requires the cert to be trusted)."
+}

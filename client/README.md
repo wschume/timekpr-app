@@ -1,47 +1,79 @@
-# client/ — Compose Multiplatform app (one UI for Android + Web)
+# client/ — TypeScript web + Android client (Vite + React + Capacitor)
 
-Scaffold of the shared UI (milestone 3), implementing `docs/design/mockup.html`:
-login → user list → user detail, dark/light theme, BuyMeACoffee icon in the title bar.
+One codebase, two targets (replaces the earlier Compose Multiplatform scaffold,
+preserved on the `compose-client-wip` branch):
 
-**Status: written but NOT yet built/verified** — no Gradle/Android SDK was available in the
-environment where this was scaffolded. Expect a first build pass to fix version/API details
-(Kotlin/Compose/Ktor versions in the gradle files are starting points).
+- **Web dashboard** — React SPA built to `dist/`, served by FastAPI at `https://wobbly/`
+  (same origin as the API → no CORS).
+- **Android app** — the same web build packaged with Capacitor; talks to
+  `https://wobbly` (absolute URL, see `src/api.ts`).
+
+Screens: login → user list → user detail with quick time/playtime adjustments.
+Dark + light theme (follows system, toggle persisted), BuyMeACoffee button in the
+title bar (TODO: real BMC name in `src/components.tsx`).
 
 ## Layout
 
 ```
 client/
-├── composeApp/
-│   ├── build.gradle.kts                     # KMP: androidTarget + wasmJs (browser)
-│   └── src/
-│       ├── commonMain/kotlin/timekprapp/
-│       │   ├── App.kt                       # theme, screen state, session restore
-│       │   ├── Theme.kt                     # light/dark color schemes + status colors
-│       │   ├── api/Api.kt                   # Ktor client, models, expect declarations
-│       │   └── ui/
-│       │       ├── Components.kt            # title bar (BMC icon, theme toggle), TimeMeter
-│       │       └── Screens.kt               # login / user list / user detail
-│       ├── androidMain/                     # MainActivity, SharedPreferences token store,
-│       │                                    #   network security config (trust user CAs)
-│       └── wasmJsMain/                      # ComposeViewport entry, localStorage token store
-├── build.gradle.kts / settings.gradle.kts / gradle.properties
+├── src/
+│   ├── api.ts         # REST client (contract: server/README.md) + token store (localStorage)
+│   ├── theme.ts       # theme preference, status colors, duration formatting
+│   ├── components.tsx # title bar, BMC button, time meter, cards
+│   ├── screens.tsx    # login / user list / user detail
+│   ├── App.tsx        # state machine (three screens, no router)
+│   └── index.css      # light/dark color schemes (from docs/design/mockup.html)
+├── android/           # Capacitor Android project (generated; needs JDK + Android SDK to build)
+├── capacitor.config.json
+├── vite.config.ts     # base './' + dev proxy /api → localhost:8431
+└── dist/              # web build output (git-ignored)
 ```
 
-## Build (on a machine with JDK 17 + Android SDK)
+## Develop locally (web)
 
 ```bash
-cd client
-./gradlew :composeApp:assembleDebug                      # Android APK
-./gradlew :composeApp:wasmJsBrowserDistribution         # web build
+# 1. fake backend (demo users lennard/anna/maja), see server/README.md
+cd ../server
+cat > /tmp/tk-dev-config.yaml <<EOF
+password: "dev-pw"
+users: [lennard, anna, maja]
+token_secret: "dev-secret"
+timekpr_backend: "fake"
+EOF
+TIMEKPR_API_CONFIG=/tmp/tk-dev-config.yaml .venv/bin/uvicorn app.main:create_app_from_env --factory --port 8431
+
+# 2. Vite dev server — proxies /api to the fake backend
+cd ../client
+npm install
+npm run dev        # http://localhost:5173
 ```
 
-The wasmJs output can then be served by the API server (`static_dir` in
-`/etc/timekpr-api/config.yaml`, see `../deploy/setup-wobbly.md` §7).
+## Build the web dashboard (deploy on wobbly)
 
-## Notes
+```bash
+npm run build      # → dist/
+# copy dist/* to /opt/timekpr-api/web on wobbly (static_dir in the API config)
+# see ../deploy/setup-wobbly.md §7
+```
 
-- Server URL is the fixed constant `https://wobbly` (single machine, LAN only).
-- The Android app trusts user-installed CAs (self-signed wobbly cert); install
-  `cert.pem` as a user certificate once (see `../deploy/setup-wobbly.md` §2).
-- TODO before release: real BuyMeACoffee URL (`BUYMEACOFFEE_URL` in
-  `ui/Components.kt`), custom-amount dialog, subtract-confirmation dialog.
+Verified end-to-end against the fake backend: FastAPI serves `dist/` at `/`,
+login, user list, user detail and time adjustments all work same-origin.
+
+## Build the Android app
+
+Prerequisites: JDK 17+ and the Android SDK (not needed for web development).
+
+```bash
+npm run build
+npx cap sync android
+npx cap open android   # or: cd android && ./gradlew assembleDebug
+```
+
+**Self-signed certificate:** wobbly uses a self-signed cert (docs/PLAN.md §7).
+Android's WebView rejects it unless the cert is installed as a user CA on the
+device (Settings → Security → Install certificate); the app's
+`network_security_config.xml` trusts user-installed CAs (carried over from the
+old scaffold). No cleartext traffic is permitted.
+
+App id: `app.timekprapp.remote` (the old scaffold used `timekprapp`; nothing was
+ever built or published under either id).

@@ -1,0 +1,355 @@
+:root {
+  /* Light color scheme (from docs/design/mockup.html) */
+  --primary: #00696d;
+  --on-primary: #ffffff;
+  --primary-container: #c8ecee;
+  --on-primary-container: #002022;
+  --background: #eef1f4;
+  --on-background: #1a1c1e;
+  --surface: #ffffff;
+  --on-surface: #1a1c1e;
+  --surface-variant: #e4e9ee;
+  --on-surface-variant: #5c6670;
+  --outline: #cfd6dd;
+
+  --status-good: #2e7d32;
+  --status-warn: #9a6400;
+  --status-bad: #b3261e;
+  --status-track: #dde3e8;
+  --bmc: #ffdd00;
+  --bmc-ink: #3a2e00;
+}
+
+:root[data-theme="dark"] {
+  --primary: #80d4d8;
+  --on-primary: #00363a;
+  --primary-container: #0b4f53;
+  --on-primary-container: #b5eef0;
+  --background: #0f1416;
+  --on-background: #e4e9eb;
+  --surface: #1a2124;
+  --on-surface: #e4e9eb;
+  --surface-variant: #232c30;
+  --on-surface-variant: #9aa7ad;
+  --outline: #3a464c;
+
+  --status-good: #8bd49a;
+  --status-warn: #f0bd6e;
+  --status-bad: #f2a9a2;
+  --status-track: #2c363b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--on-background);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ---------- title bar ---------- */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.titlebar-logo {
+  color: var(--primary);
+}
+
+.titlebar-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--surface-variant);
+}
+
+.bmc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bmc);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* ---------- login ---------- */
+
+.login-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  gap: 16px;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.login-subtitle {
+  margin: 0 0 16px;
+  color: var(--on-surface-variant);
+}
+
+.text-field {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 1rem;
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  outline: none;
+}
+
+.text-field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-container);
+}
+
+/* ---------- buttons ---------- */
+
+.button {
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 10px 16px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button.primary {
+  width: 100%;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button.outlined {
+  flex: 1;
+  background: transparent;
+  border: 1px solid var(--outline);
+}
+
+.button.text {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+}
+
+.center-row {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------- cards & lists ---------- */
+
+.scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  color: var(--on-surface);
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+}
+
+.card-clickable {
+  cursor: pointer;
+}
+
+.card-clickable:hover {
+  border-color: var(--primary);
+}
+
+.card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user-card-header {
+  display: flex;
+  align-items: center;
+}
+
+.user-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.login-state {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* ---------- time meter ---------- */
+
+.time-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.time-meter-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.time-meter-label {
+  font-size: 0.9rem;
+  color: var(--on-surface-variant);
+}
+
+.time-meter-value {
+  font-weight: 600;
+}
+
+.progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--status-track);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* ---------- user detail ---------- */
+
+.big-time-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.big-time-caption {
+  font-size: 0.9rem;
+  color: var(--on-surface-variant);
+}
+
+.big-time-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.big-time-card .time-meter {
+  width: 100%;
+}
+
+.big-time-limit {
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+}
+
+.quick-adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quick-adjust-row {
+  display: flex;
+  gap: 10px;
+}
+
+.playtime-adjust-row {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+/* ---------- feedback ---------- */
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--surface-variant);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-text {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--status-bad);
+  font-size: 0.9rem;
+}

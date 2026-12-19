@@ -5,13 +5,15 @@ Remote management for [timekpr-next](https://launchpad.net/timekpr-next) on a ho
 and Android app built from one shared codebase to view and change users' remaining time
 and playtime.
 
-**Status: server MVP implemented and tested; client scaffolded (not yet built).**
+**Status: server MVP live-verified on wobbly; client rebuilt in TypeScript (web build verified, Android not yet compiled).**
 
 - Milestone 1 (D-Bus spike on wobbly): **done** — contract verified, see `docs/wobbly-recon.md`.
 - Milestone 2 (API MVP): **done** — `server/`, 18 pytest tests + curl smoke test pass.
   Run locally with the fake backend (see `server/README.md`).
-- Milestone 3 (shared UI): **scaffolded** — `client/` Compose Multiplatform code written,
-  not yet built (needs JDK + Android SDK).
+- Milestone 3 (shared UI): **in progress** — `client/` is now Vite + React + TypeScript
+  with Capacitor for Android (replaces the Compose Multiplatform scaffold, preserved on
+  the `compose-client-wip` branch). Web build verified end-to-end against the fake
+  backend; Android project generated, not yet compiled (needs JDK + Android SDK).
 - Milestones 4–5 (hardening, polish): open. Deploy artifacts ready in `deploy/`.
 
 ## Repo layout
@@ -23,9 +25,10 @@ and playtime.
 │   └── wobbly-recon.md       #   verified timekpr-next 0.5.2 facts on wobbly (D-Bus!)
 ├── server/                   # FastAPI REST API (Python) — runs on wobbly as root,
 │                             # serves HTTPS directly + the web build, talks to timekprd via D-Bus
-├── client/                   # Compose Multiplatform Gradle project — one UI for
-│   └── composeApp/           #   Android (androidMain) and Web/Kotlin-Wasm (wasmJsMain),
-│       └── src/              #   shared code in commonMain
+├── client/                   # Vite + React + TypeScript — one UI for web + Android
+│   ├── src/                  #   screens, API client, theme (see client/README.md)
+│   ├── android/              #   Capacitor Android project (generated)
+│   └── dist/                 #   web build output, served by FastAPI
 └── deploy/                   # artifacts for installing on wobbly: systemd unit,
                               # config example, setup notes
 ```
@@ -37,5 +40,7 @@ and playtime.
   root-allowed admin interface) — no file editing.
 - **Auth (MVP):** one hard-coded password in `/etc/timekpr-api/config.yaml` → signed session
   token. **User allowlist** in the same config: `lennard`, `anna`, `maja`.
-- **Clients:** Kotlin Multiplatform + Compose Multiplatform (decided), dark + light theme,
-  BuyMeACoffee icon in the app title bar. LAN only, single machine.
+- **Clients:** TypeScript — React web app (Vite) + Capacitor Android app from one
+  codebase (decided 2026-12-18, replacing Compose Multiplatform; the FastAPI server
+  and its API contract are unchanged), dark + light theme, BuyMeACoffee icon in the
+  app title bar. LAN only, single machine.

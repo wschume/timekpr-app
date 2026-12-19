@@ -12,7 +12,7 @@ TIMEKPR_API_CONFIG environment variable):
     token_ttl_seconds: 2592000
     server_name: "wobbly"
     timekpr_backend: "dbus"  # "dbus" (production) or "fake" (local UI development)
-    static_dir: "/opt/timekpr-api/web"  # optional; serve the Compose web build from here
+    static_dir: "/opt/timekpr-api/web"  # optional; serve the web build (client/dist) from here
 """
 
 from __future__ import annotations

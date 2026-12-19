@@ -38,13 +38,14 @@ integrate through D-Bus instead of editing timekpr's files (see §4).
 ```
 ┌──────────────────────┐        HTTPS          ┌─────────────────────────────────────────┐
 │  Android app         │ ────────────────────► │  wobbly (192.168.0.33)                  │
-│  (shared Compose UI) │                       │                                         │
+│  (Capacitor,         │                       │                                         │
+│   shared TS UI)      │                       │                                         │
 └──────────────────────┘                       │  ┌───────────────────────────────────┐  │
                                                │  │ timekpr-api (FastAPI + uvicorn)   │  │
 ┌──────────────────────┐        HTTPS          │  │ systemd service, runs as root     │  │
 │  Web browser         │ ────────────────────► │  │ - serves HTTPS directly (no       │  │
 │  (same shared UI,    │                       │  │   reverse proxy)                  │  │
-│  Compose for Web)    │                       │  │ - serves the web build as static  │  │
+│  React SPA)          │                       │  │ - serves the web build as static  │  │
 └──────────────────────┘                       │  │   files at /                      │  │
                                                │  │ - REST API at /api/v1             │  │
                                                │  └──────────────┬────────────────────┘  │
@@ -63,9 +64,9 @@ Key decisions:
   reachable from the network — hardening and validation matter more (see §8).
 - **Integration via D-Bus, not file editing** (§4): the daemon owns timekpr's state, validates
   changes and notifies logged-in sessions immediately — no locking or reload problems.
-- **One codebase for web + Android** (§3): the same Compose UI runs in the browser and on
-  Android; FastAPI serves the web build as static files, so there is still only **one service
-  and one port** to deploy on wobbly.
+- **One codebase for web + Android** (§3): the same TypeScript/React UI runs in the browser
+  and (packaged with Capacitor) on Android; FastAPI serves the web build as static files,
+  so there is still only **one service and one port** to deploy on wobbly.
 - **timekpr's own files remain the single source of truth** — no separate database in the MVP.
 
 ---
@@ -78,15 +79,14 @@ Key decisions:
 | timekpr integration | **D-Bus system bus** (`com.timekpr.server`, admin interface root-allowed) via **dbus-next** (pure Python) or **dbus-python** (`python3-dbus`, in Ubuntu repos) | Verified on wobbly: daemon exposes `getUserList`, `getUserConfigurationAndInformation`, `setTimeLeft`, `setPlayTimeLeft` — exactly the MVP operations, with validation and instant session notification built in | Direct file editing of `/var/lib/timekpr` (rejected: daemon caches state, locking/reload issues); `timekpra` CLI as fallback (wraps the same D-Bus calls) |
 | API service | **systemd unit** running as `root` | Required for the D-Bus admin interface (root policy) | — |
 | TLS | **Self-signed certificate** used directly by uvicorn, SANs: `wobbly`, `wobbly.local`, `192.168.0.33` | No proxy needed; works on a home LAN without public DNS | mkcert (nicer local CA, clients trust it once); plain HTTP (rejected: password would travel in cleartext) |
-| Shared UI (web + Android) | **Kotlin Multiplatform + Compose Multiplatform** (decided): Android target (Jetpack Compose) and **Web target (Kotlin/Wasm)**; shared screens, state and API client (Ktor client) in a common module | One codebase, one design — the web dashboard and the Android app are the same app; FastAPI just serves the web build output | Flutter, separate React web app (both rejected) |
+| Shared UI (web + Android) | **TypeScript: React (Vite) + Capacitor** (decided 2026-12-18, replacing Compose Multiplatform): React SPA built to `dist/` and served by FastAPI; the same build packaged as an Android app via Capacitor; shared screens, state and API client (`fetch`) in one codebase | One codebase, one design — the web dashboard and the Android app are the same app; FastAPI just serves the web build output; huge ecosystem, no JVM toolchain needed for web dev | Compose Multiplatform (previous choice; scaffold preserved on branch `compose-client-wip`), Flutter, separate native apps |
 | Android app | Same shared module, packaged as a normal Android app (Material 3) | — | — |
 | Auth (MVP) | **One hard-coded password** (server config file). `POST /auth/login` checks it and returns a **signed session token** (e.g. itsdangerous/JWT, ~30 day expiry); clients store the token and send it as `Bearer` | Simple login screen in the shared UI; the password itself is never stored on clients and not sent after login | Token = password directly (rejected: password would be sent with every request) |
 | Data storage | **timekpr's own files** via the daemon (source of truth); optional **SQLite** for an audit log later | Avoids sync problems between our app and timekpr | Own database as source of truth (rejected: would fight timekpr) |
 
-> **Note on Compose for Web:** the Wasm web target is newer than Compose for Android, so the
-> milestone-2 spike should verify it early. The decision to use Compose Multiplatform is made;
-> if the web target hits a blocking issue, the fallback is a small server-rendered page for
-> the browser while the Android app stays pure Compose.
+> **Note (superseded 2026-12-18):** the Compose Multiplatform decision was replaced by
+> TypeScript (React + Capacitor) before any client build happened — see the stack table
+> above. The old scaffold is preserved on the `compose-client-wip` branch.
 
 ---
 
@@ -236,8 +236,8 @@ Design notes:
 
 ## 6. Web Dashboard & Android App — One Shared UI
 
-Both clients are built from the **same Compose Multiplatform codebase** (§3). The web build is
-served by FastAPI at `https://wobbly/`; the Android app is the same UI packaged for Android.
+Both clients are built from the **same TypeScript/React codebase** (§3). The web build is
+served by FastAPI at `https://wobbly/`; the Android app is the same UI packaged with Capacitor.
 There is exactly **one design and one set of screens**, maintained in one place.
 
 **Design mockup:** [`design/mockup.html`](design/mockup.html) — open in a browser; shows all
@@ -349,7 +349,7 @@ once:
 |---|---|---|---|
 | 1 | **D-Bus spike** (recon already done, §4) | Root Python script on wobbly calling `getUserList` / `getUserInformation`; confirm `infoLvl` semantics; round-trip `setTimeLeft` on a test user and observe the session notification. | **Done** (read-only parts; contract in `wobbly-recon.md`). `setTimeLeft` round-trip still pending — needs root on wobbly. |
 | 2 | **API MVP** | FastAPI service with password login, `GET /users`, `GET /users/{u}`, time-left/playtime-left mutation via D-Bus; systemd unit with direct TLS; tested with curl. | **Done and live-verified on wobbly** (2026-12-18): login, `/status`, `/users`, user details, allowlist 404 all return real timekprd data. One bug found & fixed live (dbus-next `bus_type` kwarg, commit `62cd279`). Write endpoints (`setTimeLeft` round-trip) not yet exercised — needs your go-ahead for a test mutation. |
-| 3 | **Shared UI MVP** | Login screen, user list, user detail with quick actions — running as web build served by FastAPI *and* as Android app from the same code. | **Scaffolded** (`client/`): code written, not yet built. |
+| 3 | **Shared UI MVP** | Login screen, user list, user detail with quick actions — running as web build served by FastAPI *and* as Android app from the same code. | **In progress** (2026-12-18): rebuilt in TypeScript (Vite + React + Capacitor) after the stack change; web build verified end-to-end against the fake backend (served by FastAPI same-origin, login/list/detail/adjust all pass); Android project generated via `cap add android`, not yet compiled (needs JDK + Android SDK). |
 | 4 | **Hardening** | Login rate-limiting, validation, audit log, systemd/firewall hardening (LAN subnet only), cert trust documented for browser + Android. | Partially done (rate limiting, validation, systemd unit, setup docs); audit log open. |
 | 5 | **Polish** | Android widget, notifications, signed release build. | Open. |
 
@@ -367,6 +367,7 @@ once:
 5. Certificate trust on Android: user-installed CA (recommended) vs. in-app trust toggle for
    the MVP.
 6. ~~Compose Multiplatform vs. Flutter~~ — **answered**: Compose Multiplatform (§3).
+   **Superseded 2026-12-18**: client stack changed to TypeScript (React + Capacitor), see §3.
 7. ~~Access away from home~~ — **answered**: not needed, LAN only (§8).
 8. ~~Multi-machine support~~ — **answered**: not needed, single machine `wobbly`.
 9. Post-MVP auth: replace the hard-coded password with per-device tokens (pairing flow) —

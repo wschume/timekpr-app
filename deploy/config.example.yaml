@@ -24,6 +24,6 @@ server_name: "wobbly"
 # "fake" = local development without timekpr (demo data).
 timekpr_backend: "dbus"
 
-# Optional: directory with the Compose Multiplatform web build (wasmJs output).
+# Optional: directory with the web build (client/dist output).
 # When set, the server serves the web dashboard at https://wobbly/.
 # static_dir: "/opt/timekpr-api/web"

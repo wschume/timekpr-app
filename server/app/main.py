@@ -190,7 +190,7 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
     ) -> UserStatus:
         return await _adjust(username, body, playtime=True)
 
-    # ---------- static web build (Compose Multiplatform wasmJs output) ----------
+    # ---------- static web build (client/dist, Vite + React output) ----------
 
     static_dir = Path(settings.static_dir) if settings.static_dir else None
     if static_dir and static_dir.is_dir():

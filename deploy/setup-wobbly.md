@@ -60,11 +60,12 @@ curl -k -X POST https://wobbly/api/v1/auth/login \
 curl -k https://wobbly/api/v1/users -H "Authorization: Bearer <token>"
 ```
 
-## 7. Web dashboard (once the Compose web build exists)
+## 7. Web dashboard
 
-Build the wasmJs target (`client/`), copy the output to `/opt/timekpr-api/web`,
-set `static_dir: "/opt/timekpr-api/web"` in the config, restart the service.
-The dashboard is then served at `https://wobbly/` (same origin as the API).
+Build the web target (`cd client && npm install && npm run build`), copy `client/dist/*`
+to `/opt/timekpr-api/web`, set `static_dir: "/opt/timekpr-api/web"` in the config,
+restart the service. The dashboard is then served at `https://wobbly/`
+(same origin as the API). See `client/README.md` for the Android build.
 
 ## Notes
 
