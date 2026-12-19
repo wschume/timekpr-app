@@ -16,12 +16,20 @@ export function LoginScreen({
   onToggleTheme,
   error,
   busy,
+  serverUrl,
+  onServerUrlChange,
+  serverDisplay,
+  serverPlaceholder,
   onLogin,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
   error: string | null;
   busy: boolean;
+  serverUrl: string;
+  onServerUrlChange: (value: string) => void;
+  serverDisplay: string;
+  serverPlaceholder: string;
   onLogin: (password: string) => void;
 }) {
   const [password, setPassword] = useState("");
@@ -30,7 +38,19 @@ export function LoginScreen({
       <AppTitleBar title="Timekpr Remote" theme={theme} onToggleTheme={onToggleTheme} />
       <div className="login-body">
         <h1 className="login-title">Timekpr Remote</h1>
-        <p className="login-subtitle">wobbly · 192.168.0.33</p>
+        <p className="login-subtitle">{serverDisplay}</p>
+        <input
+          className="text-field"
+          type="url"
+          placeholder={serverPlaceholder}
+          aria-label="Server URL"
+          value={serverUrl}
+          onChange={(e) => onServerUrlChange(e.target.value)}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="url"
+        />
         <input
           className="text-field"
           type="password"

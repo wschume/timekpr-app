@@ -3,7 +3,17 @@
  * three screens (mirrors the old Compose App.kt).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, TimekprApi, TokenStore, type UserStatus, type UserSummary } from "./api";
+import {
+  ApiError,
+  IS_NATIVE,
+  TimekprApi,
+  TokenStore,
+  defaultBaseUrl,
+  normalizeServerUrl,
+  serverLabel,
+  type UserStatus,
+  type UserSummary,
+} from "./api";
 import { LoginScreen, UserDetailScreen, UserListScreen } from "./screens";
 import { applyTheme, initialTheme, type Theme } from "./theme";
 
@@ -19,6 +29,8 @@ export default function App() {
   const [selected, setSelected] = useState<UserStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Server URL input on the login screen (controlled); prefilled on mount.
+  const [serverInput, setServerInput] = useState("");
 
   const apiRef = useRef<TimekprApi | null>(null);
   if (apiRef.current === null) apiRef.current = new TimekprApi();
@@ -47,9 +59,15 @@ export default function App() {
     }
   }, [api]);
 
-  // Restore a stored session token on start.
+  // Restore the saved server + session token on start. The token is only
+  // ever loaded for its own server (namespaced storage), so a token
+  // issued by one server is never sent to another.
   useEffect(() => {
-    const token = tokenStore.load();
+    const saved = tokenStore.loadServerUrl();
+    const server = saved ?? defaultBaseUrl();
+    if (saved) api.setBaseUrl(saved);
+    setServerInput(saved ?? defaultBaseUrl());
+    const token = tokenStore.loadToken(server);
     if (!token) return;
     api.token = token;
     void refreshUsers().then((ok) => {
@@ -60,23 +78,34 @@ export default function App() {
 
   const login = useCallback(
     async (password: string) => {
+      const normalized = normalizeServerUrl(serverInput, IS_NATIVE);
+      if (normalized === null) {
+        setError(
+          IS_NATIVE
+            ? "Enter a valid server URL, e.g. https://wobbly"
+            : "Invalid server URL — use http(s)://host[:port], or leave empty for same origin",
+        );
+        return;
+      }
       setBusy(true);
       setError(null);
       try {
+        api.setBaseUrl(normalized); // clears the in-memory token if the server changed
         await api.login(password);
-        tokenStore.save(api.token!);
+        if (normalized) tokenStore.saveServerUrl(normalized);
+        tokenStore.saveToken(normalized, api.token!);
         if (await refreshUsers()) setScreen({ name: "list" });
       } catch (e) {
         if (e instanceof ApiError) {
           setError(e.statusCode === 401 ? "Wrong password" : `Login failed (HTTP ${e.statusCode})`);
         } else {
-          setError(`Cannot reach wobbly: ${e instanceof Error ? e.message : e}`);
+          setError(`Cannot reach ${serverLabel(api.serverUrl)}: ${e instanceof Error ? e.message : e}`);
         }
       } finally {
         setBusy(false);
       }
     },
-    [api, tokenStore, refreshUsers],
+    [api, tokenStore, refreshUsers, serverInput],
   );
 
   const openUser = useCallback(
@@ -119,9 +148,11 @@ export default function App() {
   // Local logout: clear the in-memory + persisted token and all loaded
   // user data, then return to the login screen. (The API has no
   // token-revocation endpoint yet, so this ends the local session only.)
+  // The token is namespaced per server (see api.ts), so clear the one
+  // belonging to the currently configured server.
   const logout = useCallback(() => {
     api.token = null;
-    tokenStore.clear();
+    tokenStore.clearToken(api.serverUrl);
     setUsers([]);
     setSelected(null);
     setError(null);
@@ -136,6 +167,10 @@ export default function App() {
           onToggleTheme={toggleTheme}
           error={error}
           busy={busy}
+          serverUrl={serverInput}
+          onServerUrlChange={setServerInput}
+          serverDisplay={serverInput.trim() ? serverInput.trim() : serverLabel(defaultBaseUrl())}
+          serverPlaceholder={IS_NATIVE ? "https://server[:port]" : "empty = same origin"}
           onLogin={(password) => void login(password)}
         />
       );
