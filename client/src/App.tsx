@@ -116,6 +116,18 @@ export default function App() {
     [api, screen],
   );
 
+  // Local logout: clear the in-memory + persisted token and all loaded
+  // user data, then return to the login screen. (The API has no
+  // token-revocation endpoint yet, so this ends the local session only.)
+  const logout = useCallback(() => {
+    api.token = null;
+    tokenStore.clear();
+    setUsers([]);
+    setSelected(null);
+    setError(null);
+    setScreen({ name: "login" });
+  }, [api, tokenStore]);
+
   switch (screen.name) {
     case "login":
       return (
@@ -137,6 +149,7 @@ export default function App() {
           error={error}
           onRefresh={() => void refreshUsers()}
           onUserClick={(username) => void openUser(username)}
+          onLogout={logout}
         />
       );
     case "detail":
@@ -150,6 +163,7 @@ export default function App() {
           onBack={() => setScreen({ name: "list" })}
           onAdjustTime={(delta) => void adjust("time", delta)}
           onAdjustPlaytime={(delta) => void adjust("playtime", delta)}
+          onLogout={logout}
         />
       );
   }
