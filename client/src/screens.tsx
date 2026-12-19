@@ -227,7 +227,21 @@ export function UserDetailScreen({
               secondsLeft={status.playtime_left_seconds}
               limitSeconds={status.playtime_limit_seconds}
               actions={
-                <div className="card-actions-row">
+                <div className="card-actions-grid">
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-bad)" }}
+                    onClick={() => onAdjustPlaytime(-300)}
+                  >
+                    − 5 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-good)" }}
+                    onClick={() => onAdjustPlaytime(300)}
+                  >
+                    + 5 min
+                  </button>
                   <button
                     className="button outlined"
                     style={{ color: "var(--status-bad)" }}
