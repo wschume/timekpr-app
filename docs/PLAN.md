@@ -18,7 +18,7 @@ integrate through D-Bus instead of editing timekpr's files (see §4).
 ## 1. Goals & Scope
 
 **MVP (first release):**
-- List the users configured in the API's allowlist (lennard, anna, maja on wobbly).
+- List the users configured in the API's allowlist (demo-user-1, demo-user-2, demo-user-3 on wobbly).
 - Show current status per user: time left today, configured limits, allowed time intervals,
   playtime left.
 - Change "time left" and "playtime left" for a user (add/subtract minutes, or set an absolute value).
@@ -97,9 +97,9 @@ Key decisions:
 - **Ubuntu 22.04.5 LTS, timekpr-next 0.5.2-1** (deb from jammy/universe). No `timekprctl`
   in this version; binaries are `timekpra` (admin CLI), `timekprc` (client), `timekprd` (daemon).
 - Daemon: `python3 .../timekpr/server/timekprd.py`, systemd service `timekpr.service`, **runs as root**.
-- Configured users in timekpr: **anna, lennard, maja, media_control, niklas** (+ a `USER`
+- Configured users in timekpr: **demo-user-2, demo-user-1, demo-user-3, demo-service-1, demo-user-4** (+ a `USER`
   template). The API does **not** expose all of them: it only serves the users listed in its
-  own config file allowlist (see §5) — on wobbly these are **lennard, anna and maja**.
+  own config file allowlist (see §5) — on wobbly these are **demo-user-1, demo-user-2 and demo-user-3**.
 
 ### Storage layout (for understanding; the API will not edit these files)
 
@@ -110,7 +110,7 @@ Key decisions:
 - `/var/lib/timekpr/work/<user>.time` — INI with `TIME_SPENT_DAY/WEEK/MONTH/BALANCE`,
   `LAST_CHECKED`, and `[<user>.PLAYTIME]` with `PLAYTIME_SPENT_DAY/BALANCE`.
 - **Time left is not stored — it is computed as limit − spent.**
-- Example (lennard): daily limits `0;0;0;0;2700;3600;3600` (45 min Fri, 60 min Sat/Sun),
+- Example (demo-user-1): daily limits `0;0;0;0;2700;3600;3600` (45 min Fri, 60 min Sat/Sun),
   playtime `0;0;0;0;900;900;900` (15 min Fri–Sun) for processes firefox/chromium/brave,
   `LOCKOUT_TYPE = terminate`.
 
@@ -158,13 +158,13 @@ The API has its own root-only config file `/etc/timekpr-api/config.yaml`:
 ```yaml
 password: "..."          # MVP: hard-coded login password (storing a hash is recommended)
 users:                   # allowlist: the ONLY users the API lists and may modify
-  - lennard
-  - anna
-  - maja
+  - demo-user-1
+  - demo-user-2
+  - demo-user-3
 ```
 
 The `users` list is an **allowlist**: timekpr may know more users (on wobbly also
-`media_control` and `niklas`), but the API only lists and accepts the configured ones —
+`demo-service-1` and `demo-user-4`), but the API only lists and accepts the configured ones —
 any other username gets `404` on every endpoint. This keeps the API's surface explicitly
 defined in one place, independent of what timekpr has configured.
 
@@ -198,10 +198,10 @@ small step up and recommended even then. Post-MVP this is replaced by per-device
 ### Example responses
 
 ```jsonc
-// GET /users/lennard
+// GET /users/demo-user-1
 {
-  "username": "lennard",
-  "display_name": "lennard",
+  "username": "demo-user-1",
+  "display_name": "demo-user-1",
   "time_left_seconds": 5400,          // remaining today (limit − spent)
   "playtime_left_seconds": 900,
   "daily_limit_seconds": 7200,
@@ -212,13 +212,13 @@ small step up and recommended even then. Post-MVP this is replaced by per-device
 ```
 
 ```jsonc
-// POST /users/lennard/time-left  {"delta_seconds": 1800}
-{ "username": "lennard", "time_left_seconds": 7200, "changed_by": "session", "timestamp": "..." }
+// POST /users/demo-user-1/time-left  {"delta_seconds": 1800}
+{ "username": "demo-user-1", "time_left_seconds": 7200, "changed_by": "session", "timestamp": "..." }
 ```
 
 Design notes:
 - **Allowlist enforcement:** every endpoint checks the username against the `users` list in
-  `/etc/timekpr-api/config.yaml`; non-listed users (e.g. `niklas`, `media_control` on wobbly)
+  `/etc/timekpr-api/config.yaml`; non-listed users (e.g. `demo-user-4`, `demo-service-1` on wobbly)
   get `404`, even though timekpr knows them.
 - **Delta vs. absolute:** support both — "+15 min" buttons map to deltas (`"+"`/`"-"`),
   a text field to an absolute value (`"="`). Deltas are safer against stale displays
@@ -251,14 +251,14 @@ persisted) and the color palette. Decisions recorded there:
 ```
 Login (shared)             Main list                  User detail
 ┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
-│ Timekpr Remote  │       │ wobbly       ⚙  │       │ ← lennard       │
+│ Timekpr Remote  │       │ wobbly       ⚙  │       │ ← demo-user-1       │
 │                 │       │                 │       │                 │
 │ Password:       │       │ ┌─────────────┐ │       │ Time left today │
-│ [____________]  │ ───►  │ │ lennard 1h30│ │ ───►  │   1 h 30 min   │
+│ [____________]  │ ───►  │ │ demo-user-1 1h30│ │ ───►  │   1 h 30 min   │
 │                 │       │ │ ▓▓▓▓▓░░░░░ │ │       │  ▓▓▓▓▓░░░░░    │
 │ [ Log in ]      │       │ └─────────────┘ │       │                 │
 │                 │       │ ┌─────────────┐ │       │ Playtime left   │
-│ https://wobbly  │       │ │ maja    2h  │ │       │   15 min       │
+│ https://wobbly  │       │ │ demo-user-3    2h  │ │       │   15 min       │
 └─────────────────┘       │ │ ▓▓▓▓▓▓░░░░ │ │       │  ▓▓▓░░░░░░░    │
                           │ └─────────────┘ │       │                 │
                           │                 │       │ [−15] [+15]     │
@@ -333,7 +333,7 @@ once:
    (or system `python3-dbus`).
 3. Generate the TLS certificate (§7) into `/etc/timekpr-api/` (root-only readable).
 4. Write `/etc/timekpr-api/config.yaml` with the (hard-coded) password and the user allowlist
-   (`lennard`, `anna`, `maja`).
+   (`demo-user-1`, `demo-user-2`, `demo-user-3`).
 5. systemd unit `timekpr-api.service` (User=root, Restart=always) starting uvicorn with
    `--host 0.0.0.0 --port 443 --ssl-certfile ... --ssl-keyfile ...`.
 6. Ensure `wobbly` resolves on clients (router DNS or `/etc/hosts` → 192.168.0.33); optionally
@@ -362,7 +362,7 @@ once:
 2. ~~How "playtime" maps to timekpr~~ — **answered** (§4): per-user `[<user>.PLAYTIME]`
    limits/spent, adjustable via `setPlayTimeLeft`.
 3. ~~Which users should the API expose~~ — **answered**: allowlist in the API's own config
-   file; on wobbly `lennard`, `anna`, `maja` (§5).
+   file; on wobbly `demo-user-1`, `demo-user-2`, `demo-user-3` (§5).
 4. `infoLvl` semantics of `getUserConfigurationAndInformation` — confirm in the milestone-1 spike.
 5. Certificate trust on Android: user-installed CA (recommended) vs. in-app trust toggle for
    the MVP.

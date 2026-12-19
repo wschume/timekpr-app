@@ -39,9 +39,9 @@ class FakeTimekpr:
     def __init__(self, users: dict[str, dict] | None = None):
         # users: username -> getUserInformation('F')-shaped dict
         self._users: dict[str, dict] = users or {
-            "lennard": _demo_info(5400, 600, online=True),
-            "anna": _demo_info(2700, 480, online=False),
-            "maja": _demo_info(720, 180, online=True),
+            "demo-user-1": _demo_info(5400, 600, online=True),
+            "demo-user-2": _demo_info(2700, 480, online=False),
+            "demo-user-3": _demo_info(720, 180, online=True),
         }
         self._display_names: dict[str, str] = {}
         self.calls: list[tuple] = []  # record of mutating calls (for tests)

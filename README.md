@@ -42,7 +42,7 @@ and playtime.
   port 443 → `https://wobbly/`. Integration with timekpr **via D-Bus** (`com.timekpr.server`,
   root-allowed admin interface) — no file editing.
 - **Auth (MVP):** one hard-coded password in `/etc/timekpr-api/config.yaml` → signed session
-  token. **User allowlist** in the same config: `lennard`, `anna`, `maja`.
+  token. **User allowlist** in the same config: `demo-user-1`, `demo-user-2`, `demo-user-3`.
 - **Clients:** TypeScript — React web app (Vite) + Capacitor Android app from one
   codebase (decided 2026-12-18, replacing Compose Multiplatform; the FastAPI server
   and its API contract are unchanged), dark + light theme, BuyMeACoffee icon in the

@@ -40,10 +40,10 @@ cd server
 uv venv .venv && uv pip install --python .venv/bin/python -e ".[test]"
 .venv/bin/python -m pytest -q
 
-# run with the fake backend (demo data: lennard, anna, maja):
+# run with the fake backend (demo data: demo-user-1, demo-user-2, demo-user-3):
 cat > /tmp/tk-dev-config.yaml <<EOF
 password: "dev-pw"
-users: [lennard, anna, maja]
+users: [demo-user-1, demo-user-2, demo-user-3]
 token_secret: "dev-secret"
 timekpr_backend: "fake"
 EOF

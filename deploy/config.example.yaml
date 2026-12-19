@@ -5,11 +5,12 @@
 password: "change-me"
 
 # Allowlist: the ONLY users the API lists and may modify.
-# timekpr on wobbly also knows media_control and niklas — they stay invisible (404).
+# Replace these demo identities with your actual timekpr users.
+# timekpr may know additional users — they stay invisible (404).
 users:
-  - lennard
-  - anna
-  - maja
+  - demo-user-1
+  - demo-user-2
+  - demo-user-3
 
 # Optional: session token signing secret. If absent, one is generated on first
 # start and stored in /etc/timekpr-api/token_secret (root-only, chmod 600).

@@ -35,7 +35,7 @@ def make_info(time_left: int, playtime_left: int, online: bool) -> dict:
 def settings() -> Settings:
     return Settings(
         password=TEST_PASSWORD,
-        users=["lennard", "anna", "maja", "ghost"],  # ghost: allowlisted, unknown to timekpr
+        users=["demo-user-1", "demo-user-2", "demo-user-3", "demo-ghost"],  # demo-ghost: allowlisted, unknown to timekpr
         token_secret="test-secret",
         token_ttl_seconds=3600,
         server_name="wobbly-test",
@@ -46,10 +46,10 @@ def settings() -> Settings:
 def backend() -> FakeTimekpr:
     return FakeTimekpr(
         users={
-            "lennard": make_info(5400, 600, online=True),
-            "anna": make_info(2700, 480, online=False),
-            "maja": make_info(720, 180, online=True),
-            "niklas": make_info(1000, 100, online=True),  # known to timekpr, NOT allowlisted
+            "demo-user-1": make_info(5400, 600, online=True),
+            "demo-user-2": make_info(2700, 480, online=False),
+            "demo-user-3": make_info(720, 180, online=True),
+            "demo-user-4": make_info(1000, 100, online=True),  # known to timekpr, NOT allowlisted
         }
     )
 
