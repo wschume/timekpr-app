@@ -98,10 +98,12 @@ export function TimeMeter({
   label,
   secondsLeft,
   limitSeconds,
+  showValue = true,
 }: {
   label: string;
   secondsLeft: number | null;
   limitSeconds: number | null;
+  showValue?: boolean;
 }) {
   const color = statusColor(secondsLeft);
   const progress =
@@ -110,12 +112,14 @@ export function TimeMeter({
       : 0;
   return (
     <div className="time-meter">
-      <div className="time-meter-row">
-        <span className="time-meter-label">{label}</span>
-        <span className="time-meter-value" style={{ color }}>
-          {formatDuration(secondsLeft)}
-        </span>
-      </div>
+      {showValue && (
+        <div className="time-meter-row">
+          <span className="time-meter-label">{label}</span>
+          <span className="time-meter-value" style={{ color }}>
+            {formatDuration(secondsLeft)}
+          </span>
+        </div>
+      )}
       <div className="progress-track">
         <div
           className="progress-fill"

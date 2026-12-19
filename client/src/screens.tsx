@@ -1,5 +1,5 @@
 /** The three screens (mirrors the old Compose Screens.kt). */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { UserStatus, UserSummary } from "./api";
 import {
   AppTitleBar,
@@ -175,26 +175,62 @@ export function UserDetailScreen({
               caption="Time left today"
               secondsLeft={status.time_left_seconds}
               limitSeconds={status.daily_limit_seconds}
+              actions={
+                <div className="card-actions-grid">
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-bad)" }}
+                    onClick={() => onAdjustTime(-900)}
+                  >
+                    − 15 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-good)" }}
+                    onClick={() => onAdjustTime(900)}
+                  >
+                    + 15 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-bad)" }}
+                    onClick={() => onAdjustTime(-1800)}
+                  >
+                    − 30 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-good)" }}
+                    onClick={() => onAdjustTime(1800)}
+                  >
+                    + 30 min
+                  </button>
+                </div>
+              }
             />
             <BigTimeCard
               caption="Playtime left"
               secondsLeft={status.playtime_left_seconds}
               limitSeconds={status.playtime_limit_seconds}
+              actions={
+                <div className="card-actions-row">
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-bad)" }}
+                    onClick={() => onAdjustPlaytime(-900)}
+                  >
+                    − 15 min
+                  </button>
+                  <button
+                    className="button outlined"
+                    style={{ color: "var(--status-good)" }}
+                    onClick={() => onAdjustPlaytime(900)}
+                  >
+                    + 15 min
+                  </button>
+                </div>
+              }
             />
-            <QuickAdjustButtons
-              onMinus15={() => onAdjustTime(-900)}
-              onPlus15={() => onAdjustTime(900)}
-              onMinus30={() => onAdjustTime(-1800)}
-              onPlus30={() => onAdjustTime(1800)}
-            />
-            <div className="playtime-adjust-row">
-              <button className="button text" onClick={() => onAdjustPlaytime(-900)}>
-                − 15 min playtime
-              </button>
-              <button className="button text" onClick={() => onAdjustPlaytime(900)}>
-                + 15 min playtime
-              </button>
-            </div>
           </>
         )}
       </div>
@@ -206,10 +242,12 @@ function BigTimeCard({
   caption,
   secondsLeft,
   limitSeconds,
+  actions,
 }: {
   caption: string;
   secondsLeft: number | null;
   limitSeconds: number | null;
+  actions?: ReactNode;
 }) {
   return (
     <Card>
@@ -218,44 +256,16 @@ function BigTimeCard({
         <span className="big-time-value" style={{ color: statusColor(secondsLeft) }}>
           {formatDuration(secondsLeft)}
         </span>
-        <TimeMeter label="" secondsLeft={secondsLeft} limitSeconds={limitSeconds} />
+        <TimeMeter label="" secondsLeft={secondsLeft} limitSeconds={limitSeconds} showValue={false} />
         {limitSeconds !== null && (
           <span className="big-time-limit">of {formatDuration(limitSeconds)} daily limit</span>
         )}
       </div>
+      {actions && (
+        <div className="big-time-card-actions">
+          {actions}
+        </div>
+      )}
     </Card>
-  );
-}
-
-function QuickAdjustButtons({
-  onMinus15,
-  onPlus15,
-  onMinus30,
-  onPlus30,
-}: {
-  onMinus15: () => void;
-  onPlus15: () => void;
-  onMinus30: () => void;
-  onPlus30: () => void;
-}) {
-  return (
-    <div className="quick-adjust">
-      <div className="quick-adjust-row">
-        <button className="button outlined" style={{ color: "var(--status-bad)" }} onClick={onMinus15}>
-          − 15 min
-        </button>
-        <button className="button outlined" style={{ color: "var(--status-good)" }} onClick={onPlus15}>
-          + 15 min
-        </button>
-      </div>
-      <div className="quick-adjust-row">
-        <button className="button outlined" style={{ color: "var(--status-bad)" }} onClick={onMinus30}>
-          − 30 min
-        </button>
-        <button className="button outlined" style={{ color: "var(--status-good)" }} onClick={onPlus30}>
-          + 30 min
-        </button>
-      </div>
-    </div>
   );
 }

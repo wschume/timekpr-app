@@ -314,20 +314,24 @@ body {
   color: var(--on-surface-variant);
 }
 
-.quick-adjust {
-  display: flex;
-  flex-direction: column;
+.big-time-card-actions {
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--outline);
+}
+
+.card-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.quick-adjust-row {
+.card-actions-row {
   display: flex;
   gap: 10px;
 }
 
-.playtime-adjust-row {
-  display: flex;
-  justify-content: space-evenly;
+.card-actions-row .button {
+  flex: 1;
 }
 
 /* ---------- feedback ---------- */
