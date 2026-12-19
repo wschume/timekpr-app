@@ -8,8 +8,11 @@
  */
 import { Capacitor } from "@capacitor/core";
 
-/** Single machine, LAN only — fixed server URL for the native app. */
+/** Single machine, LAN only — default server URL for the native app. */
 export const SERVER_URL = "https://wobbly";
+
+/** True when running inside the Capacitor native shell (Android). */
+export const IS_NATIVE = Capacitor.isNativePlatform();
 
 export interface LoginResponse {
   token: string;
@@ -49,33 +52,98 @@ export class ApiError extends Error {
   }
 }
 
-/** Token persistence: localStorage (web + Capacitor WebView). */
+/**
+ * Token + server persistence: localStorage (web + Capacitor WebView).
+ * Tokens are namespaced per server URL, so a token issued by one server
+ * is never sent to another. The chosen server URL is persisted separately
+ * and restored on the next launch.
+ */
 export class TokenStore {
-  private static readonly KEY = "timekpr-token";
+  private static readonly SERVER_KEY = "timekpr-server-url";
 
-  save(token: string): void {
-    localStorage.setItem(TokenStore.KEY, token);
+  private static tokenKey(server: string): string {
+    return `timekpr-token:${server || "same-origin"}`;
   }
 
-  load(): string | null {
-    return localStorage.getItem(TokenStore.KEY);
+  loadServerUrl(): string | null {
+    return localStorage.getItem(TokenStore.SERVER_KEY);
   }
 
-  clear(): void {
-    localStorage.removeItem(TokenStore.KEY);
+  saveServerUrl(url: string): void {
+    localStorage.setItem(TokenStore.SERVER_KEY, url);
+  }
+
+  saveToken(server: string, token: string): void {
+    localStorage.setItem(TokenStore.tokenKey(server), token);
+  }
+
+  loadToken(server: string): string | null {
+    return localStorage.getItem(TokenStore.tokenKey(server));
+  }
+
+  clearToken(server: string): void {
+    localStorage.removeItem(TokenStore.tokenKey(server));
   }
 }
 
-function defaultBaseUrl(): string {
-  return Capacitor.isNativePlatform() ? SERVER_URL : "";
+/** Platform default base URL: same origin on web, absolute URL on native. */
+export function defaultBaseUrl(): string {
+  return IS_NATIVE ? SERVER_URL : "";
+}
+
+/**
+ * Validate + normalize a user-entered server URL.
+ * - Empty input means same origin on web (""), and is invalid on native
+ *   (the native shell is not served by the API server).
+ * - Otherwise the URL must use http(s) and have a host; trailing
+ *   slashes are stripped.
+ * Returns the normalized base URL, or null when invalid.
+ */
+export function normalizeServerUrl(raw: string, native: boolean): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return native ? null : "";
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  const stripped = trimmed.replace(/\/+$/, "");
+  try {
+    if (!new URL(stripped).host) return null;
+  } catch {
+    return null;
+  }
+  return stripped;
+}
+
+/** Human-readable label for a base URL, used in login text and errors. */
+export function serverLabel(baseUrl: string): string {
+  if (!baseUrl) return "this server (same origin)";
+  try {
+    return new URL(baseUrl).host;
+  } catch {
+    return baseUrl;
+  }
 }
 
 export class TimekprApi {
   token: string | null = null;
-  private readonly baseUrl: string;
+  private baseUrl: string;
 
   constructor(baseUrl: string = defaultBaseUrl()) {
     this.baseUrl = baseUrl;
+  }
+
+  get serverUrl(): string {
+    return this.baseUrl;
+  }
+
+  /**
+   * Point the client at a different server. Clears the in-memory token
+   * when the server changes — a token issued by one server must never
+   * be sent to another.
+   */
+  setBaseUrl(url: string): void {
+    if (url !== this.baseUrl) {
+      this.baseUrl = url;
+      this.token = null;
+    }
   }
 
   private async request<T>(path: string, init?: RequestInit): Promise<T> {
