@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
@@ -83,6 +84,22 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
         yield  # backend connects lazily on first use
 
     app = FastAPI(title="timekpr-api", version=API_VERSION, lifespan=lifespan)
+
+    # The Android app (Capacitor WebView) serves its page from https://localhost,
+    # making its API calls cross-origin. Allow those origins explicitly; the web
+    # dashboard is served same-origin and needs no CORS. Auth still requires the
+    # bearer token — CORS is not an auth mechanism.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "https://localhost",  # Capacitor WebView origin (Android app)
+            "http://localhost",
+            "capacitor://localhost",
+            "ionic://localhost",
+        ],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
     def current_session(
         credentials: HTTPAuthorizationCredentials | None = Depends(bearer),

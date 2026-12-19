@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Trust system CAs + user-installed CAs (for the self-signed wobbly certificate).
+<!-- Trust system CAs + user-installed CAs + the pinned wobbly certificate.
      No cleartext traffic: the password must never travel unencrypted.
-     Carried over from the old Compose scaffold. -->
+
+     wobbly uses a self-signed certificate (CN=wobbly, SANs: wobbly,
+     wobbly.local, 192.168.0.33). It is pinned here as @raw/wobbly_cert
+     (DER-encoded, res/raw/wobbly_cert.der) so the app trusts it on any
+     device WITHOUT manual certificate installation.
+
+     NOTE: if wobbly's certificate is ever regenerated, re-export it
+     (openssl s_client -connect wobbly:443 </dev/null | openssl x509
+     -outform DER > res/raw/wobbly_cert.der) and rebuild the app. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
             <certificates src="user" />
+            <certificates src="@raw/wobbly_cert" />
         </trust-anchors>
     </base-config>
 </network-security-config>

@@ -55,6 +55,12 @@ body {
   color: var(--on-background);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
+  /* Android 15+ enforces edge-to-edge for targetSdk 35: the app draws under
+     the system bars, and touches in those strips never reach the WebView.
+     Pad by the safe-area insets so the title bar (and its back button) sits
+     below the status bar and stays tappable. No-op on desktop browsers. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 .screen {
