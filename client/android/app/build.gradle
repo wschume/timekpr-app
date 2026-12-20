@@ -1,8 +1,27 @@
 apply plugin: 'com.android.application'
 
+// Release signing: credentials live in ../keystore.properties (gitignored,
+// keep it backed up with the keystore). Without it, release builds are
+// unsigned and Play Console will reject them.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace "app.timekprapp.remote"
     compileSdk rootProject.ext.compileSdkVersion
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     defaultConfig {
         applicationId "app.timekprapp.remote"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -20,6 +39,11 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('keystore.properties not found — release build will be UNSIGNED')
+            }
         }
     }
 }
