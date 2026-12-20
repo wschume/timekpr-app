@@ -1,4 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-  <rect width="24" height="24" rx="5" fill="#00696d"/>
-  <path d="M7 4h10v2H7V4zm0 16h10v-2H7v2zm1-2h8l-3.5-4.8V9L16 6H8l3.5 3v4.2L8 18z" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Timekpr Remote app icon: clock face, red ring, purple cardinal ticks,
+       black hands at 10:10 with light-gray echo hands behind. -->
+  <circle cx="32" cy="32" r="29.26" fill="#ffffff" stroke="#e53935" stroke-width="2.92"/>
+  <g stroke="#7b1fa2" stroke-width="1.29" stroke-linecap="round">
+    <line x1="32" y1="4.8" x2="32" y2="8.7"/>
+    <line x1="59.2" y1="32" x2="55.3" y2="32"/>
+    <line x1="32" y1="59.2" x2="32" y2="55.3"/>
+    <line x1="4.8" y1="32" x2="8.7" y2="32"/>
+  </g>
+  <g stroke-linecap="round">
+    <line x1="32" y1="32" x2="46.1" y2="20.2" stroke="#bdbdbd" stroke-width="1.78" opacity="0.59"/>
+    <line x1="32" y1="32" x2="20.85" y2="26.8" stroke="#bdbdbd" stroke-width="2.15" opacity="0.59"/>
+    <line x1="32" y1="32" x2="48.6" y2="22.4" stroke="#1a1a1a" stroke-width="2.24"/>
+    <line x1="32" y1="32" x2="21.44" y2="24.6" stroke="#1a1a1a" stroke-width="2.69"/>
+  </g>
+  <circle cx="32" cy="32" r="1.15" fill="#1a1a1a"/>
 </svg>
