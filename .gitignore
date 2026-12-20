@@ -31,6 +31,9 @@ config.yaml
 *.pem
 *.key
 *.crt
+*.jks
+*.keystore
+keystore.properties
 .env.local
 .env.*.local
 
