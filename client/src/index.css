@@ -85,7 +85,7 @@ body {
 }
 
 .titlebar-logo {
-  color: var(--primary);
+  display: block;
 }
 
 .titlebar-title {

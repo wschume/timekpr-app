@@ -1,6 +1,6 @@
 /** Shared UI components (mirrors the old Compose Components.kt). */
 import type { ReactNode } from "react";
-import { ArrowLeft, Coffee, Hourglass, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Coffee, LogOut, Moon, Sun } from "lucide-react";
 import { formatDuration, statusColor, type Theme } from "./theme";
 
 export const BUYMEACOFFEE_URL = "https://www.buymeacoffee.com/woltan";
@@ -25,7 +25,7 @@ export function AppTitleBar({
           <ArrowLeft size={24} aria-hidden="true" />
         </button>
       )}
-      <Hourglass className="titlebar-logo" size={24} aria-hidden="true" />
+      <img className="titlebar-logo" src="./favicon.svg" width="24" height="24" alt="" aria-hidden="true" />
       <span className="titlebar-title">{title}</span>
       <span className="spacer" />
       <BuyMeACoffeeButton />
