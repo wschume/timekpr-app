@@ -16,8 +16,6 @@
   --status-warn: #9a6400;
   --status-bad: #b3261e;
   --status-track: #dde3e8;
-  --bmc: #ffdd00;
-  --bmc-ink: #3a2e00;
 }
 
 :root[data-theme="dark"] {
@@ -116,12 +114,17 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--bmc);
+  background: transparent;
+  color: var(--on-surface-variant);
   cursor: pointer;
   text-decoration: none;
+}
+
+.bmc-button:hover {
+  background: var(--surface-variant);
 }
 
 /* ---------- login ---------- */
