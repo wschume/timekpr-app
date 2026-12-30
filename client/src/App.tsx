@@ -82,7 +82,7 @@ export default function App() {
       if (normalized === null) {
         setError(
           IS_NATIVE
-            ? "Enter a valid server URL, e.g. https://wobbly"
+            ? "Enter a valid server URL, e.g. https://192.168.0.33"
             : "Invalid server URL — use http(s)://host[:port], or leave empty for same origin",
         );
         return;
@@ -182,6 +182,7 @@ export default function App() {
           users={users}
           busy={busy}
           error={error}
+          serverName={api.serverUrl ? serverLabel(api.serverUrl) : "Timekpr Remote"}
           onRefresh={() => void refreshUsers()}
           onUserClick={(username) => void openUser(username)}
           onLogout={logout}

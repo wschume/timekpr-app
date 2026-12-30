@@ -82,6 +82,7 @@ export function UserListScreen({
   users,
   busy,
   error,
+  serverName,
   onRefresh,
   onUserClick,
   onLogout,
@@ -91,13 +92,14 @@ export function UserListScreen({
   users: UserSummary[];
   busy: boolean;
   error: string | null;
+  serverName: string;
   onRefresh: () => void;
   onUserClick: (username: string) => void;
   onLogout: () => void;
 }) {
   return (
     <div className="screen">
-      <AppTitleBar title="wobbly" theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
+      <AppTitleBar title={serverName} theme={theme} onToggleTheme={onToggleTheme} onLogout={onLogout} />
       <div className="scroll-body">
         {busy && <LoadingIndicator />}
         {error && <ErrorText message={error} />}

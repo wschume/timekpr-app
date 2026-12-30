@@ -2,14 +2,18 @@
  * REST client for the timekpr-api server (contract: server/README.md).
  *
  * Base URL strategy:
- * - Web build: served by FastAPI itself at https://wobbly/ → same origin, no CORS.
- * - Native (Capacitor) app: not served by the API server → absolute https://wobbly.
+ * - Web build: served by FastAPI itself → same origin, no CORS.
+ * - Native (Capacitor) app: not served by the API server → absolute URL
+ *   (default https://192.168.0.33, the server's LAN IP; the pinned
+ *   certificate includes this IP in its SANs).
  * - `npm run dev`: Vite proxies /api to the local fake backend (port 8431).
  */
 import { Capacitor } from "@capacitor/core";
 
-/** Single machine, LAN only — default server URL for the native app. */
-export const SERVER_URL = "https://wobbly";
+/** Single machine, LAN only — default server URL for the native app.
+ *  IP instead of hostname: phones do not resolve "wobbly" via the router's
+ *  DNS consistently, the IP always works on the LAN. */
+export const SERVER_URL = "https://192.168.0.33";
 
 /** True when running inside the Capacitor native shell (Android). */
 export const IS_NATIVE = Capacitor.isNativePlatform();
