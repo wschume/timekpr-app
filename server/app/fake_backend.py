@@ -60,6 +60,19 @@ class FakeTimekpr:
     async def set_playtime_left(self, username: str, operation: str, seconds: int) -> None:
         self._apply(username, operation, seconds, playtime=True)
 
+    async def set_time_limits_for_days(self, username: str, limits: list[int]) -> None:
+        self._apply_limits(username, limits, playtime=False)
+
+    async def set_playtime_limits_for_days(self, username: str, limits: list[int]) -> None:
+        self._apply_limits(username, limits, playtime=True)
+
+    def _apply_limits(self, username: str, limits: list[int], playtime: bool) -> None:
+        if username not in self._users:
+            raise TimekprError(f'User "{username}" is not found')
+        key = "PLAYTIME_LIMITS_PER_WEEKDAYS" if playtime else "LIMITS_PER_WEEKDAYS"
+        self._users[username][key] = [int(v) for v in limits]
+        self.calls.append((username, [int(v) for v in limits], playtime))
+
     def _apply(self, username: str, operation: str, seconds: int, playtime: bool) -> None:
         if username not in self._users:
             raise TimekprError(f'User "{username}" is not found')

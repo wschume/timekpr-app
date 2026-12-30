@@ -203,4 +203,25 @@ export class TimekprApi {
       body: JSON.stringify(body),
     });
   }
+
+  /** Set one weekday's screen-time limit (weekday 1 = Monday .. 7 = Sunday). */
+  setWeeklyLimit(username: string, weekday: number, valueSeconds: number): Promise<UserStatus> {
+    return this.setLimit(`/users/${encodeURIComponent(username)}/weekly-limits/${weekday}`, valueSeconds);
+  }
+
+  /** Set one weekday's playtime limit (weekday 1 = Monday .. 7 = Sunday). */
+  setPlaytimeWeeklyLimit(username: string, weekday: number, valueSeconds: number): Promise<UserStatus> {
+    return this.setLimit(
+      `/users/${encodeURIComponent(username)}/playtime-weekly-limits/${weekday}`,
+      valueSeconds,
+    );
+  }
+
+  private setLimit(url: string, valueSeconds: number): Promise<UserStatus> {
+    return this.request<UserStatus>(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ value_seconds: valueSeconds }),
+    });
+  }
 }

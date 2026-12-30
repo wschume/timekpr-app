@@ -65,3 +65,15 @@ class TimeAdjustRequest(BaseModel):
         if self.delta_seconds >= 0:
             return "+", self.delta_seconds
         return "-", -self.delta_seconds
+
+
+class WeeklyLimitRequest(BaseModel):
+    """Absolute limit for a single weekday (0 = no limit that day)."""
+
+    value_seconds: int
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> "WeeklyLimitRequest":
+        if not 0 <= self.value_seconds <= MAX_ABSOLUTE_SECONDS:
+            raise ValueError(f"value_seconds must be within 0..{MAX_ABSOLUTE_SECONDS}")
+        return self

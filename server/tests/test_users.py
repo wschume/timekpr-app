@@ -151,6 +151,49 @@ def test_adjust_validation(client: TestClient, auth_headers: dict):
     assert client.post(url, headers=auth_headers, json={"value_seconds": -5}).status_code == 422
 
 
+def test_set_weekly_limit(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
+    response = client.put(
+        "/api/v1/users/demo-user-1/weekly-limits/5",
+        headers=auth_headers,
+        json={"value_seconds": 1800},
+    )
+    assert response.status_code == 200
+    limits = response.json()["limits_per_weekdays"]
+    assert limits == [3600, 3600, 3600, 3600, 1800, 3600, 3600]  # only Friday changed
+    assert ("demo-user-1", [3600, 3600, 3600, 3600, 1800, 3600, 3600], False) in backend.calls
+
+
+def test_set_playtime_weekly_limit(client: TestClient, auth_headers: dict, backend: FakeTimekpr):
+    response = client.put(
+        "/api/v1/users/demo-user-2/playtime-weekly-limits/7",
+        headers=auth_headers,
+        json={"value_seconds": 600},
+    )
+    assert response.status_code == 200
+    limits = response.json()["playtime_limits_per_weekdays"]
+    assert limits == [900, 900, 900, 900, 900, 900, 600]  # only Sunday changed
+    assert ("demo-user-2", [900, 900, 900, 900, 900, 900, 600], True) in backend.calls
+    # screen-time limits untouched
+    assert response.json()["limits_per_weekdays"] == [3600] * 7
+
+
+def test_weekly_limit_validation(client: TestClient, auth_headers: dict):
+    base = "/api/v1/users/demo-user-1/weekly-limits/"
+    # weekday out of range (1 = Monday .. 7 = Sunday)
+    assert client.put(base + "0", headers=auth_headers, json={"value_seconds": 60}).status_code == 422
+    assert client.put(base + "8", headers=auth_headers, json={"value_seconds": 60}).status_code == 422
+    # value out of bounds
+    assert client.put(base + "3", headers=auth_headers, json={"value_seconds": -5}).status_code == 422
+    assert client.put(base + "3", headers=auth_headers, json={"value_seconds": 10**9}).status_code == 422
+    # not allowlisted -> 404 (same policy as every other user endpoint)
+    response = client.put(
+        "/api/v1/users/demo-user-4/weekly-limits/3",
+        headers=auth_headers,
+        json={"value_seconds": 60},
+    )
+    assert response.status_code == 404
+
+
 def test_timekpr_rejection_maps_to_409(
     client: TestClient, auth_headers: dict, backend: FakeTimekpr, monkeypatch
 ):

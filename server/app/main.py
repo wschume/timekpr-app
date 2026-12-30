@@ -19,6 +19,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Path as FastAPIPath  # aliased: pathlib.Path is used below
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -34,6 +35,7 @@ from .models import (
     TimeAdjustRequest,
     UserStatus,
     UserSummary,
+    WeeklyLimitRequest,
 )
 from .timekpr import DBusTimekpr, TimekprBackend, TimekprError, UserStatus as TkUserStatus
 
@@ -142,7 +144,7 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
             raise HTTPException(status_code=404, detail="user not found in timekpr")
         return status
 
-    async def settled_status(username: str, field: str, previous: int | None) -> TkUserStatus:
+    async def settled_status(username: str, field: str, previous: object) -> TkUserStatus:
         """Re-read status until `field` moves away from `previous` (bounded).
 
         See _SETTLE_MAX_ATTEMPTS: works around timekprd applying some changes
@@ -237,6 +239,46 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
         _: str = Depends(current_session),
     ) -> UserStatus:
         return await _adjust(username, body, playtime=True)
+
+    # ---------- modifying weekly limits ----------
+
+    async def _set_weekly_limit(
+        username: str, weekday: int, body: WeeklyLimitRequest, playtime: bool
+    ) -> UserStatus:
+        """Set one weekday's limit; the daemon always expects all 7 days."""
+        field = "playtime_limits_per_weekdays" if playtime else "limits_per_weekdays"
+        current = await get_status_or_404(username)
+        previous = list(getattr(current, field))
+        limits = (previous + [0] * 7)[:7]  # pad/truncate to exactly 7 (Monday first)
+        limits[weekday - 1] = body.value_seconds
+        try:
+            if playtime:
+                await backend.set_playtime_limits_for_days(username, limits)
+            else:
+                await backend.set_time_limits_for_days(username, limits)
+        except TimekprError as e:
+            raise HTTPException(status_code=409, detail=f"timekpr rejected the change: {e}")
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"timekpr backend error: {type(e).__name__}: {e}")
+        return _to_status(await settled_status(username, field, previous))
+
+    @app.put(f"{_api_prefix}/users/{{username}}/weekly-limits/{{weekday}}", response_model=UserStatus)
+    async def set_weekly_limit(
+        body: WeeklyLimitRequest,
+        username: str = Depends(allowed_username),
+        weekday: int = FastAPIPath(ge=1, le=7),  # 1 = Monday ... 7 = Sunday
+        _: str = Depends(current_session),
+    ) -> UserStatus:
+        return await _set_weekly_limit(username, weekday, body, playtime=False)
+
+    @app.put(f"{_api_prefix}/users/{{username}}/playtime-weekly-limits/{{weekday}}", response_model=UserStatus)
+    async def set_playtime_weekly_limit(
+        body: WeeklyLimitRequest,
+        username: str = Depends(allowed_username),
+        weekday: int = FastAPIPath(ge=1, le=7),
+        _: str = Depends(current_session),
+    ) -> UserStatus:
+        return await _set_weekly_limit(username, weekday, body, playtime=True)
 
     # ---------- static web build (client/dist, Vite + React output) ----------
 

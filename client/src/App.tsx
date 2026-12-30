@@ -145,6 +145,31 @@ export default function App() {
     [api, screen],
   );
 
+  const adjustWeeklyLimit = useCallback(
+    async (kind: "time" | "playtime", weekday: number, deltaSeconds: number) => {
+      if (screen.name !== "detail" || !selected) return;
+      const username = screen.username;
+      const limits =
+        kind === "time" ? selected.limits_per_weekdays : selected.playtime_limits_per_weekdays;
+      const current = limits[weekday - 1] ?? 0;
+      const value = Math.min(Math.max(current + deltaSeconds, 0), 24 * 3600);
+      setBusy(true);
+      setError(null);
+      try {
+        setSelected(
+          kind === "time"
+            ? await api.setWeeklyLimit(username, weekday, value)
+            : await api.setPlaytimeWeeklyLimit(username, weekday, value),
+        );
+      } catch (e) {
+        setError(`Change failed: ${e instanceof Error ? e.message : e}`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api, screen, selected],
+  );
+
   // Local logout: clear the in-memory + persisted token and all loaded
   // user data, then return to the login screen. (The API has no
   // token-revocation endpoint yet, so this ends the local session only.)
@@ -182,7 +207,7 @@ export default function App() {
           users={users}
           busy={busy}
           error={error}
-          serverName={api.serverUrl ? serverLabel(api.serverUrl) : "Timekpr Remote"}
+          serverName={serverInput.trim() ? serverLabel(serverInput.trim()) : "Timekpr Remote"}
           onRefresh={() => void refreshUsers()}
           onUserClick={(username) => void openUser(username)}
           onLogout={logout}
@@ -199,6 +224,7 @@ export default function App() {
           onBack={() => setScreen({ name: "list" })}
           onAdjustTime={(delta) => void adjust("time", delta)}
           onAdjustPlaytime={(delta) => void adjust("playtime", delta)}
+          onAdjustWeeklyLimit={(kind, weekday, delta) => void adjustWeeklyLimit(kind, weekday, delta)}
           onLogout={logout}
         />
       );

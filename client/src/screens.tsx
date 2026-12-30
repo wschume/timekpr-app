@@ -147,6 +147,7 @@ export function UserDetailScreen({
   onBack,
   onAdjustTime,
   onAdjustPlaytime,
+  onAdjustWeeklyLimit,
   onLogout,
 }: {
   theme: Theme;
@@ -157,6 +158,7 @@ export function UserDetailScreen({
   onBack: () => void;
   onAdjustTime: (deltaSeconds: number) => void;
   onAdjustPlaytime: (deltaSeconds: number) => void;
+  onAdjustWeeklyLimit: (kind: "time" | "playtime", weekday: number, deltaSeconds: number) => void;
   onLogout: () => void;
 }) {
   return (
@@ -261,10 +263,83 @@ export function UserDetailScreen({
                 </div>
               }
             />
+            <WeeklyLimitsCard status={status} busy={busy} onAdjust={onAdjustWeeklyLimit} />
           </>
         )}
       </div>
     </div>
+  );
+}
+
+const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKLY_STEP_SECONDS = 15 * 60;
+const MAX_DAY_LIMIT_SECONDS = 24 * 3600;
+
+/** Weekly limits — per-weekday screen-time / playtime limits (saves immediately). */
+function WeeklyLimitsCard({
+  status,
+  busy,
+  onAdjust,
+}: {
+  status: UserStatus;
+  busy: boolean;
+  onAdjust: (kind: "time" | "playtime", weekday: number, deltaSeconds: number) => void;
+}) {
+  const [kind, setKind] = useState<"time" | "playtime">("time");
+  const limits = kind === "time" ? status.limits_per_weekdays : status.playtime_limits_per_weekdays;
+  // Computed once per mount (lazy initializer) — not on every render.
+  const [todayIdx] = useState(() => (new Date().getDay() + 6) % 7); // 0 = Monday
+  return (
+    <Card>
+      <div className="card-body">
+        <div className="weekly-toggle">
+          <button
+            className={`button outlined${kind === "time" ? " active" : ""}`}
+            onClick={() => setKind("time")}
+            disabled={busy}
+          >
+            Screen time
+          </button>
+          <button
+            className={`button outlined${kind === "playtime" ? " active" : ""}`}
+            onClick={() => setKind("playtime")}
+            disabled={busy}
+          >
+            Playtime
+          </button>
+        </div>
+        {WEEKDAY_NAMES.map((name, idx) => {
+          const value = limits[idx] ?? 0;
+          return (
+            <div key={name} className={`weekly-row${idx === todayIdx ? " today" : ""}`}>
+              <span className="weekly-day">{name}</span>
+              <span className="weekly-value">{value > 0 ? formatDuration(value) : "—"}</span>
+              <button
+                className="button outlined"
+                style={{ color: "var(--status-bad)" }}
+                disabled={busy || value <= 0}
+                onClick={() => onAdjust(kind, idx + 1, -WEEKLY_STEP_SECONDS)}
+                aria-label={`${name} minus 15 minutes`}
+              >
+                −15
+              </button>
+              <button
+                className="button outlined"
+                style={{ color: "var(--status-good)" }}
+                disabled={busy || value >= MAX_DAY_LIMIT_SECONDS}
+                onClick={() => onAdjust(kind, idx + 1, WEEKLY_STEP_SECONDS)}
+                aria-label={`${name} plus 15 minutes`}
+              >
+                +15
+              </button>
+            </div>
+          );
+        })}
+        <div className="weekly-hint">
+          Tap −/+ to change a day's limit — saves immediately. "—" = no limit that day.
+        </div>
+      </div>
+    </Card>
   );
 }
 

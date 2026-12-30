@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Design proposal mockup: per-weekday limits card on the user detail screen.
+  Static HTML — open in a browser. Links the built app CSS (refresh the
+  hashed filename after `npm run build` if styles look wrong).
+  Proposed new classes (.weekly-*) are in the inline <style> block; in the
+  real implementation they would move to client/src/index.css.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — Weekly limits card</title>
+<link rel="stylesheet" href="../../client/dist/assets/index-Kt1CzbdI.css">
+<style>
+  /* Proposed new styles for the weekly-limits card (would move to index.css) */
+  .weekly-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+  .weekly-toggle .button { flex: 1; }
+  .weekly-toggle .button.active {
+    background: var(--on-surface); color: var(--surface); border-color: var(--on-surface);
+  }
+  .weekly-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0; border-top: 1px solid var(--surface-variant);
+  }
+  .weekly-row:first-of-type { border-top: none; }
+  .weekly-row.today .weekly-day { color: var(--status-good); font-weight: 700; }
+  .weekly-day { width: 42px; color: var(--on-surface-variant); }
+  .weekly-value { flex: 1; text-align: right; font-variant-numeric: tabular-nums; }
+  .weekly-row .button { padding: 4px 10px; min-width: 44px; }
+  .weekly-hint { color: var(--on-surface-variant); font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="titlebar">
+    <button class="button text" aria-label="Back">←</button>
+    <span class="titlebar-title">demo-user-1</span>
+    <span class="spacer"></span>
+    <button class="button text" aria-label="Buy me a coffee">☕</button>
+    <button class="button text" aria-label="Toggle theme">🌙</button>
+    <button class="button text" aria-label="Log out">⎋</button>
+  </div>
+  <div class="scroll-body">
+
+    <!-- existing cards, abbreviated for context -->
+    <div class="card">
+      <div class="big-time-card">
+        <span class="big-time-caption">Time left today</span>
+        <span class="big-time-value" style="color: var(--status-good)">1 h 30 min</span>
+        <span class="big-time-limit">of 45 min daily limit</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="big-time-card">
+        <span class="big-time-caption">Playtime left</span>
+        <span class="big-time-value" style="color: var(--status-bad)">10 min</span>
+        <span class="big-time-limit">of 15 min daily limit</span>
+      </div>
+    </div>
+
+    <!-- ===== PROPOSED NEW CARD ===== -->
+    <div class="card">
+      <div class="card-body">
+        <div class="weekly-toggle">
+          <button class="button outlined active">Screen time</button>
+          <button class="button outlined">Playtime</button>
+        </div>
+        <div class="weekly-row"><span class="weekly-day">Mon</span><span class="weekly-value">—</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row"><span class="weekly-day">Tue</span><span class="weekly-value">—</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row"><span class="weekly-day">Wed</span><span class="weekly-value">—</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row"><span class="weekly-day">Thu</span><span class="weekly-value">—</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row today"><span class="weekly-day">Fri</span><span class="weekly-value">45 min</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row"><span class="weekly-day">Sat</span><span class="weekly-value">60 min</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-row"><span class="weekly-day">Sun</span><span class="weekly-value">60 min</span>
+          <button class="button outlined" style="color: var(--status-bad)">−15</button>
+          <button class="button outlined" style="color: var(--status-good)">+15</button></div>
+        <div class="weekly-hint">Tap −/+ to change a day's limit — saves immediately. "—" = no limit that day.</div>
+      </div>
+    </div>
+    <!-- ===== /PROPOSED NEW CARD ===== -->
+
+  </div>
+</div>
+</body>
+</html>

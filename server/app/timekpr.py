@@ -61,6 +61,14 @@ class TimekprBackend(Protocol):
     async def set_playtime_left(self, username: str, operation: str, seconds: int) -> None:
         ...
 
+    async def set_time_limits_for_days(self, username: str, limits: list[int]) -> None:
+        """All 7 weekday limits in seconds, Monday first; raises TimekprError on rejection."""
+        ...
+
+    async def set_playtime_limits_for_days(self, username: str, limits: list[int]) -> None:
+        """All 7 weekday playtime limits in seconds, Monday first."""
+        ...
+
 
 def status_from_info(username: str, display_name: str, info: dict[str, Any]) -> UserStatus:
     """Map the getUserInformation("F") result dict to a UserStatus."""
@@ -177,3 +185,19 @@ class DBusTimekpr:
         result, message = await self._call("call_set_play_time_left", username, operation, int(seconds))
         if result != 0:
             raise TimekprError(message or "setPlayTimeLeft rejected")
+
+    async def set_time_limits_for_days(self, username: str, limits: list[int]) -> None:
+        # D-Bus setTimeLimitForDays(s username, ai limits) — always 7 values, Monday first.
+        result, message = await self._call(
+            "call_set_time_limit_for_days", username, [int(v) for v in limits]
+        )
+        if result != 0:
+            raise TimekprError(message or "setTimeLimitForDays rejected")
+
+    async def set_playtime_limits_for_days(self, username: str, limits: list[int]) -> None:
+        # D-Bus setPlayTimeLimitsForDays(s username, ai limits) — always 7 values, Monday first.
+        result, message = await self._call(
+            "call_set_play_time_limits_for_days", username, [int(v) for v in limits]
+        )
+        if result != 0:
+            raise TimekprError(message or "setPlayTimeLimitsForDays rejected")

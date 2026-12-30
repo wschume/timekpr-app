@@ -357,3 +357,51 @@ body {
   color: var(--status-bad);
   font-size: 0.9rem;
 }
+
+/* Weekly limits card (per-weekday limits on the user detail screen) */
+.weekly-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.weekly-toggle .button {
+  flex: 1;
+}
+.weekly-toggle .button.active {
+  background: var(--on-surface);
+  color: var(--surface);
+  border-color: var(--on-surface);
+}
+.weekly-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--surface-variant);
+}
+.weekly-toggle + .weekly-row {
+  border-top: none;
+}
+.weekly-row.today .weekly-day {
+  color: var(--status-good);
+  font-weight: 700;
+}
+.weekly-day {
+  width: 42px;
+  color: var(--on-surface-variant);
+}
+.weekly-value {
+  flex: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.weekly-row .button {
+  padding: 4px 10px;
+  min-width: 44px;
+}
+.weekly-hint {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  margin-top: 10px;
+}
