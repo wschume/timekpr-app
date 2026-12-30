@@ -3,7 +3,45 @@
 from fastapi.testclient import TestClient
 
 from app.fake_backend import FakeTimekpr
+from app.main import create_app
 from app.timekpr import TimekprError
+
+from .conftest import make_info
+
+
+class LaggyPlaytimeBackend(FakeTimekpr):
+    """Mimics timekprd 0.5.2 (verified in its source on wobbly): setPlayTimeLeft
+    updates the saved balance immediately, but the ONLINE ("ACTUAL_*")
+    playtime-left is only recalculated on the daemon's next poll cycles
+    (recalculateTimeLeft, called from the ~3 s poll loop)."""
+
+    def __init__(self, users: dict, lag_reads: int = 2):
+        super().__init__(users)
+        self._lag_reads = lag_reads
+        self._pending: dict[str, int] = {}
+
+    async def set_playtime_left(self, username: str, operation: str, seconds: int) -> None:
+        info = self._users[username]
+        actual_key, saved_key = "ACTUAL_PLAYTIME_LEFT_DAY", "PLAYTIME_LEFT_DAY"
+        current = info.get(actual_key, info.get(saved_key, 0))
+        if operation == "+":
+            new = current + seconds
+        elif operation == "-":
+            new = current - seconds
+        else:
+            new = seconds
+        new = max(new, 0)
+        info[saved_key] = new  # saved state: immediate
+        if actual_key in info:
+            self._pending[username] = new  # online value: only after poll cycles
+        self.calls.append((username, operation, seconds, True))
+
+    async def get_user(self, username: str):
+        if username in self._pending:
+            self._lag_reads -= 1
+            if self._lag_reads <= 0:
+                self._users[username]["ACTUAL_PLAYTIME_LEFT_DAY"] = self._pending.pop(username)
+        return await super().get_user(username)
 
 
 def test_users_lists_only_allowlisted_known_users(client: TestClient, auth_headers: dict):
@@ -81,6 +119,23 @@ def test_adjust_playtime_left(client: TestClient, auth_headers: dict, backend: F
     assert response.status_code == 200
     assert response.json()["playtime_left_seconds"] == 480  # 180 + 300
     assert ("demo-user-3", "+", 300, True) in backend.calls
+
+
+def test_adjust_playtime_waits_for_daemon_poll_cycle(settings, auth_headers, monkeypatch):
+    """Online user's playtime-left lags behind the set call (timekprd poll
+    cycle): the API must re-read until the new value is visible, so the app
+    UI shows the change instead of the stale pre-change value."""
+    monkeypatch.setattr("app.main._SETTLE_DELAY_SECONDS", 0)  # no real sleeping
+    backend = LaggyPlaytimeBackend(
+        users={"demo-user-1": make_info(5400, 600, online=True)}, lag_reads=2
+    )
+    client = TestClient(create_app(settings, backend))
+    response = client.post(
+        "/api/v1/users/demo-user-1/playtime-left", headers=auth_headers, json={"delta_seconds": 300}
+    )
+    assert response.status_code == 200
+    assert response.json()["playtime_left_seconds"] == 900  # 600 + 300, not the stale 600
+    assert ("demo-user-1", "+", 300, True) in backend.calls
 
 
 def test_adjust_validation(client: TestClient, auth_headers: dict):

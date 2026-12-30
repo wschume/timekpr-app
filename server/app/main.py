@@ -12,6 +12,7 @@ Config file path is read from TIMEKPR_API_CONFIG (default /etc/timekpr-api/confi
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 import subprocess
 from contextlib import asynccontextmanager
@@ -38,6 +39,19 @@ from .timekpr import DBusTimekpr, TimekprBackend, TimekprError, UserStatus as Tk
 
 API_VERSION = "0.1.0"
 _api_prefix = "/api/v1"
+
+# timekprd recomputes some in-memory values — notably the playtime-left of
+# ONLINE users — only on its poll cycle (~3 s, /etc/timekpr/timekpr.conf):
+# setPlayTimeLeft refreshes the spent balance immediately, but the "left"
+# value is recalculated later by the daemon's poll loop (recalculateTimeLeft,
+# daemon.py). A re-read immediately after a change can therefore return the
+# pre-change value. After a mutation we re-read briefly until the adjusted
+# value moves (bounded to ~2 poll cycles), so the API response — and thus
+# the app UI — reflects the daemon-confirmed new state. Backends that apply
+# changes synchronously (fake backend, offline users) settle on the first
+# re-read and pay no delay.
+_SETTLE_MAX_ATTEMPTS = 7    # initial re-read + up to 6 retries
+_SETTLE_DELAY_SECONDS = 1.0
 
 
 def _to_summary(status: TkUserStatus) -> UserSummary:
@@ -128,6 +142,20 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
             raise HTTPException(status_code=404, detail="user not found in timekpr")
         return status
 
+    async def settled_status(username: str, field: str, previous: int | None) -> TkUserStatus:
+        """Re-read status until `field` moves away from `previous` (bounded).
+
+        See _SETTLE_MAX_ATTEMPTS: works around timekprd applying some changes
+        (online users' playtime-left) only on its next poll cycle.
+        """
+        status = await get_status_or_404(username)
+        for _ in range(_SETTLE_MAX_ATTEMPTS - 1):
+            if getattr(status, field) != previous:
+                break
+            await asyncio.sleep(_SETTLE_DELAY_SECONDS)
+            status = await get_status_or_404(username)
+        return status
+
     # ---------- auth ----------
 
     @app.post(f"{_api_prefix}/auth/login", response_model=LoginResponse)
@@ -179,6 +207,8 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
 
     async def _adjust(username: str, body: TimeAdjustRequest, playtime: bool) -> UserStatus:
         operation, seconds = body.to_operation()
+        field = "playtime_left_seconds" if playtime else "time_left_seconds"
+        previous = getattr(await get_status_or_404(username), field)
         try:
             if playtime:
                 await backend.set_playtime_left(username, operation, seconds)
@@ -188,8 +218,9 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
             raise HTTPException(status_code=409, detail=f"timekpr rejected the change: {e}")
         except Exception as e:
             raise HTTPException(status_code=503, detail=f"timekpr backend error: {type(e).__name__}: {e}")
-        # Re-read so the response reflects the daemon-confirmed state.
-        return _to_status(await get_status_or_404(username))
+        # Re-read until the daemon-confirmed state reflects the change (the
+        # daemon may apply it only on its next poll cycle — see module note).
+        return _to_status(await settled_status(username, field, previous))
 
     @app.post(f"{_api_prefix}/users/{{username}}/time-left", response_model=UserStatus)
     async def adjust_time_left(
