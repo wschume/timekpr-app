@@ -14,13 +14,14 @@ import {
   type UserStatus,
   type UserSummary,
 } from "./api";
-import { LoginScreen, UserDetailScreen, UserListScreen } from "./screens";
+import { LoginScreen, MessageScreen, UserDetailScreen, UserListScreen } from "./screens";
 import { applyTheme, initialTheme, type Theme } from "./theme";
 
 type Screen =
   | { name: "login" }
   | { name: "list" }
-  | { name: "detail"; username: string };
+  | { name: "detail"; username: string }
+  | { name: "message" };
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -28,6 +29,7 @@ export default function App() {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [selected, setSelected] = useState<UserStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Server URL input on the login screen (controlled); prefilled on mount.
   const [serverInput, setServerInput] = useState("");
@@ -170,6 +172,30 @@ export default function App() {
     [api, screen, selected],
   );
 
+  const sendMessage = useCallback(
+    async (message: string) => {
+      setBusy(true);
+      setError(null);
+      setNotice(null);
+      try {
+        const result = await api.sendMessage(message);
+        if (result.sent_to.length > 0) {
+          setNotice(`Sent to: ${result.sent_to.join(", ")}`);
+        } else {
+          setNotice("No one is currently logged in on the machine.");
+        }
+        if (result.failed.length > 0) {
+          setError(`Delivery failed: ${result.failed.join("; ")}`);
+        }
+      } catch (e) {
+        setError(`Send failed: ${e instanceof Error ? e.message : e}`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [api],
+  );
+
   // Local logout: clear the in-memory + persisted token and all loaded
   // user data, then return to the login screen. (The API has no
   // token-revocation endpoint yet, so this ends the local session only.)
@@ -181,6 +207,7 @@ export default function App() {
     setUsers([]);
     setSelected(null);
     setError(null);
+    setNotice(null);
     setScreen({ name: "login" });
   }, [api, tokenStore]);
 
@@ -210,6 +237,24 @@ export default function App() {
           serverName={serverInput.trim() ? serverLabel(serverInput.trim()) : "Timekpr Remote"}
           onRefresh={() => void refreshUsers()}
           onUserClick={(username) => void openUser(username)}
+          onSendMessage={() => {
+            setError(null);
+            setNotice(null);
+            setScreen({ name: "message" });
+          }}
+          onLogout={logout}
+        />
+      );
+    case "message":
+      return (
+        <MessageScreen
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          busy={busy}
+          error={error}
+          notice={notice}
+          onBack={() => setScreen({ name: "list" })}
+          onSend={(message) => void sendMessage(message)}
           onLogout={logout}
         />
       );

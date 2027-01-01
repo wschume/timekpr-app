@@ -129,6 +129,7 @@ export function UserListScreen({
   serverName,
   onRefresh,
   onUserClick,
+  onSendMessage,
   onLogout,
 }: {
   theme: Theme;
@@ -139,6 +140,7 @@ export function UserListScreen({
   serverName: string;
   onRefresh: () => void;
   onUserClick: (username: string) => void;
+  onSendMessage: () => void;
   onLogout: () => void;
 }) {
   return (
@@ -155,6 +157,66 @@ export function UserListScreen({
             Refresh
           </button>
         </div>
+        <button className="button primary" onClick={onSendMessage} disabled={busy}>
+          ✉ Send a message to the machine
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 2b · Send a message — pops up on the machine for whoever is logged in. */
+export function MessageScreen({
+  theme,
+  onToggleTheme,
+  busy,
+  error,
+  notice,
+  onBack,
+  onSend,
+  onLogout,
+}: {
+  theme: Theme;
+  onToggleTheme: () => void;
+  busy: boolean;
+  error: string | null;
+  notice: string | null;
+  onBack: () => void;
+  onSend: (message: string) => void;
+  onLogout: () => void;
+}) {
+  const [message, setMessage] = useState("");
+  return (
+    <div className="screen">
+      <AppTitleBar
+        title="Message"
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onBack={onBack}
+        onLogout={onLogout}
+      />
+      <div className="login-body">
+        <p className="login-subtitle">
+          Pops up on the machine for whoever is currently logged in.
+        </p>
+        <textarea
+          className="text-field message-input"
+          placeholder="Message…"
+          aria-label="Message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={500}
+          rows={4}
+        />
+        <button
+          className="button primary"
+          disabled={busy || !message.trim()}
+          onClick={() => onSend(message.trim())}
+        >
+          {busy ? "Sending…" : "Send"}
+        </button>
+        {notice && <p className="notice" role="status">{notice}</p>}
+        {error && <ErrorText message={error} />}
       </div>
     </div>
   );

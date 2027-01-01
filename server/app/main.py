@@ -31,12 +31,15 @@ from .fake_backend import FakeTimekpr
 from .models import (
     LoginRequest,
     LoginResponse,
+    NotifyRequest,
+    NotifyResponse,
     StatusResponse,
     TimeAdjustRequest,
     UserStatus,
     UserSummary,
     WeeklyLimitRequest,
 )
+from .notify import NotifyError, logged_in_desktop_users, send_desktop_notification
 from .timekpr import DBusTimekpr, TimekprBackend, TimekprError, UserStatus as TkUserStatus
 
 API_VERSION = "0.1.0"
@@ -279,6 +282,27 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
         _: str = Depends(current_session),
     ) -> UserStatus:
         return await _set_weekly_limit(username, weekday, body, playtime=True)
+
+    # ---------- desktop notifications ----------
+
+    @app.post(f"{_api_prefix}/notify", response_model=NotifyResponse)
+    async def notify(body: NotifyRequest, _: str = Depends(current_session)) -> NotifyResponse:
+        """Pop up a message on the machine for whoever is graphically logged in."""
+        try:
+            targets = await asyncio.to_thread(logged_in_desktop_users)
+        except NotifyError as e:
+            raise HTTPException(status_code=503, detail=f"cannot list sessions: {e}")
+        sent_to: list[str] = []
+        failed: list[str] = []
+        for username, uid in targets:
+            try:
+                await asyncio.to_thread(
+                    send_desktop_notification, username, uid, body.title, body.message
+                )
+                sent_to.append(username)
+            except NotifyError as e:
+                failed.append(f"{username}: {e}")
+        return NotifyResponse(sent_to=sent_to, failed=failed)
 
     # ---------- static web build (client/dist, Vite + React output) ----------
 

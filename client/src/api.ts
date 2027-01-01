@@ -46,6 +46,11 @@ export interface TimeAdjustRequest {
   value_seconds?: number | null;
 }
 
+export interface NotifyResponse {
+  sent_to: string[];
+  failed: string[];
+}
+
 export class ApiError extends Error {
   readonly statusCode: number;
 
@@ -240,6 +245,15 @@ export class TimekprApi {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value_seconds: valueSeconds }),
+    });
+  }
+
+  /** Pop up a message on the server machine for whoever is logged in. */
+  sendMessage(message: string, title = "Timekpr Remote"): Promise<NotifyResponse> {
+    return this.request<NotifyResponse>("/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, title }),
     });
   }
 }

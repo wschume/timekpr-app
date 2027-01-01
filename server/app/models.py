@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 MAX_ABSOLUTE_SECONDS = 24 * 3600   # set-absolute: up to 24 h
 MAX_DELTA_SECONDS = 24 * 3600       # add/remove: up to ±24 h
@@ -77,3 +77,15 @@ class WeeklyLimitRequest(BaseModel):
         if not 0 <= self.value_seconds <= MAX_ABSOLUTE_SECONDS:
             raise ValueError(f"value_seconds must be within 0..{MAX_ABSOLUTE_SECONDS}")
         return self
+
+
+class NotifyRequest(BaseModel):
+    """A message to pop up on the machine for whoever is logged in."""
+
+    message: str = Field(min_length=1, max_length=500)
+    title: str = Field(default="Timekpr Remote", min_length=1, max_length=100)
+
+
+class NotifyResponse(BaseModel):
+    sent_to: list[str]
+    failed: list[str]
