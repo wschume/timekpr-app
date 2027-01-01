@@ -182,10 +182,11 @@ export function MessageScreen({
   error: string | null;
   notice: string | null;
   onBack: () => void;
-  onSend: (message: string) => void;
+  onSend: (message: string, important: boolean) => void;
   onLogout: () => void;
 }) {
   const [message, setMessage] = useState("");
+  const [important, setImportant] = useState(false);
   return (
     <div className="screen">
       <AppTitleBar
@@ -208,10 +209,18 @@ export function MessageScreen({
           maxLength={500}
           rows={4}
         />
+        <label className="important-row">
+          <input
+            type="checkbox"
+            checked={important}
+            onChange={(e) => setImportant(e.target.checked)}
+          />
+          Important — stays on screen until dismissed
+        </label>
         <button
           className="button primary"
           disabled={busy || !message.trim()}
-          onClick={() => onSend(message.trim())}
+          onClick={() => onSend(message.trim(), important)}
         >
           {busy ? "Sending…" : "Send"}
         </button>

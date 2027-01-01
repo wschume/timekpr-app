@@ -173,12 +173,12 @@ export default function App() {
   );
 
   const sendMessage = useCallback(
-    async (message: string) => {
+    async (message: string, important: boolean) => {
       setBusy(true);
       setError(null);
       setNotice(null);
       try {
-        const result = await api.sendMessage(message);
+        const result = await api.sendMessage(message, "Timekpr Remote", important);
         if (result.sent_to.length > 0) {
           setNotice(`Sent to: ${result.sent_to.join(", ")}`);
         } else if (result.failed.length === 0) {
@@ -254,7 +254,7 @@ export default function App() {
           error={error}
           notice={notice}
           onBack={() => setScreen({ name: "list" })}
-          onSend={(message) => void sendMessage(message)}
+          onSend={(message, important) => void sendMessage(message, important)}
           onLogout={logout}
         />
       );

@@ -84,6 +84,7 @@ class NotifyRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=500)
     title: str = Field(default="Timekpr Remote", min_length=1, max_length=100)
+    important: bool = False  # critical urgency, stays until dismissed, with icon
 
 
 class NotifyResponse(BaseModel):

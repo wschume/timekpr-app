@@ -249,11 +249,11 @@ export class TimekprApi {
   }
 
   /** Pop up a message on the server machine for whoever is logged in. */
-  sendMessage(message: string, title = "Timekpr Remote"): Promise<NotifyResponse> {
+  sendMessage(message: string, title = "Timekpr Remote", important = false): Promise<NotifyResponse> {
     return this.request<NotifyResponse>("/notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, title }),
+      body: JSON.stringify({ message, title, important }),
     });
   }
 }

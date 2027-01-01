@@ -18,6 +18,7 @@ import subprocess
 
 NOTIFY_SEND = "/usr/bin/notify-send"
 APP_NAME = "Timekpr Remote"
+IMPORTANT_ICON = "dialog-warning"  # standard freedesktop icon name
 
 
 class NotifyError(Exception):
@@ -59,7 +60,9 @@ def logged_in_desktop_users() -> list[tuple[str, int]]:
     return sorted(users.items())
 
 
-def send_desktop_notification(username: str, uid: int, title: str, message: str) -> None:
+def send_desktop_notification(
+    username: str, uid: int, title: str, message: str, important: bool = False
+) -> None:
     """Pop up a notification in the user's graphical session via notify-send.
 
     The session bus only accepts same-uid connections, and the service's own
@@ -68,10 +71,17 @@ def send_desktop_notification(username: str, uid: int, title: str, message: str)
     via systemd-run, which starts the command in the host namespace as the
     target user. A same-uid fallback lets dev servers run by the desktop user
     send directly.
+
+    important=True sends a critical notification that stays on screen until
+    dismissed, with a warning icon (notification size itself is owned by the
+    desktop's notification daemon, not by notify-send).
     """
     runtime_dir = f"/run/user/{uid}"
     bus = f"unix:path={runtime_dir}/bus"
-    notify_args = [NOTIFY_SEND, "-a", APP_NAME, title, message]
+    notify_args = [NOTIFY_SEND, "-a", APP_NAME]
+    if important:
+        notify_args += ["-u", "critical", "-t", "0", "-i", IMPORTANT_ICON]
+    notify_args += [title, message]
     euid = os.geteuid()
     if euid == uid:
         # Dev server run by the desktop user: direct, the fs is visible here.

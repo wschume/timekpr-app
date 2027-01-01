@@ -297,7 +297,8 @@ def create_app(settings: Settings, backend: TimekprBackend) -> FastAPI:
         for username, uid in targets:
             try:
                 await asyncio.to_thread(
-                    send_desktop_notification, username, uid, body.title, body.message
+                    send_desktop_notification,
+                    username, uid, body.title, body.message, body.important,
                 )
                 sent_to.append(username)
             except NotifyError as e:

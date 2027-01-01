@@ -433,3 +433,19 @@ body {
   font-size: 0.9rem;
   margin: 8px 0 0;
 }
+
+/* Important-message checkbox on the send screen */
+.important-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-surface-variant);
+  font-size: 0.9rem;
+  margin: 4px 0 12px;
+  cursor: pointer;
+}
+.important-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--status-bad);
+}
