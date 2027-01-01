@@ -181,7 +181,7 @@ export default function App() {
         const result = await api.sendMessage(message);
         if (result.sent_to.length > 0) {
           setNotice(`Sent to: ${result.sent_to.join(", ")}`);
-        } else {
+        } else if (result.failed.length === 0) {
           setNotice("No one is currently logged in on the machine.");
         }
         if (result.failed.length > 0) {

@@ -60,24 +60,41 @@ def logged_in_desktop_users() -> list[tuple[str, int]]:
 
 
 def send_desktop_notification(username: str, uid: int, title: str, message: str) -> None:
-    """Pop up a notification in the user's graphical session via notify-send."""
+    """Pop up a notification in the user's graphical session via notify-send.
+
+    The session bus only accepts same-uid connections, and the service's own
+    mount namespace may not even see /run/user (the unit sets ProtectHome=true,
+    which hides /home, /root and /run/user). We therefore delegate to PID 1
+    via systemd-run, which starts the command in the host namespace as the
+    target user. A same-uid fallback lets dev servers run by the desktop user
+    send directly.
+    """
     runtime_dir = f"/run/user/{uid}"
-    if not os.path.exists(f"{runtime_dir}/bus"):
-        raise NotifyError(f"no session bus at {runtime_dir}/bus")
-    command = [
-        "env",
-        f"DBUS_SESSION_BUS_ADDRESS=unix:path={runtime_dir}/bus",
-        f"XDG_RUNTIME_DIR={runtime_dir}",
-        NOTIFY_SEND, "-a", APP_NAME, title, message,
-    ]
-    if os.geteuid() == uid:
-        # Already running as the target user (e.g. a dev server started by the
-        # desktop user) — no runuser needed (and runuser requires root).
-        args = command
+    bus = f"unix:path={runtime_dir}/bus"
+    notify_args = [NOTIFY_SEND, "-a", APP_NAME, title, message]
+    euid = os.geteuid()
+    if euid == uid:
+        # Dev server run by the desktop user: direct, the fs is visible here.
+        if not os.path.exists(f"{runtime_dir}/bus"):
+            raise NotifyError(f"no session bus at {runtime_dir}/bus")
+        args = [
+            "env",
+            f"DBUS_SESSION_BUS_ADDRESS={bus}",
+            f"XDG_RUNTIME_DIR={runtime_dir}",
+        ] + notify_args
+    elif euid == 0:
+        # Production (root): let PID 1 spawn the command in the host mount
+        # namespace as the target user — escapes ProtectHome's /run/user
+        # isolation without weakening the unit's hardening.
+        args = [
+            "systemd-run", "--collect", "--wait", "--pipe",
+            "--uid", username,
+            "--setenv", f"DBUS_SESSION_BUS_ADDRESS={bus}",
+            "--setenv", f"XDG_RUNTIME_DIR={runtime_dir}",
+        ] + notify_args
     else:
-        # Root (production): become the target user so the session bus accepts
-        # the connection (D-Bus session buses only allow same-uid clients).
-        args = ["runuser", "-u", username, "--"] + command
-    result = _run(args)
+        raise NotifyError("must run as root or as the target user to send notifications")
+    result = _run(args, timeout=15.0)
     if result.returncode != 0:
-        raise NotifyError(result.stderr.strip() or f"notify-send exited {result.returncode}")
+        detail = result.stderr.strip() or result.stdout.strip()
+        raise NotifyError(detail or f"command exited {result.returncode}")

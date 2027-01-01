@@ -141,9 +141,9 @@ def test_logged_in_desktop_users_parses_loginctl(monkeypatch):
 
 
 def test_send_desktop_notification_command_construction(monkeypatch):
-    """Root (production) runs notify-send as the target user via runuser, with
-    their session bus, via an argument list (no shell) so message text cannot
-    inject commands."""
+    """Root (production) delegates to PID 1 via systemd-run: the unit's
+    ProtectHome=true hides /run/user from the service's mount namespace, so
+    the command must be spawned in the host namespace as the target user."""
     calls: list[list[str]] = []
 
     def fake_run(args, timeout=10.0):
@@ -151,13 +151,14 @@ def test_send_desktop_notification_command_construction(monkeypatch):
         return _completed("")
 
     monkeypatch.setattr("app.notify._run", fake_run)
-    monkeypatch.setattr("app.notify.os.path.exists", lambda path: True)
     monkeypatch.setattr("app.notify.os.geteuid", lambda: 0)  # root, as in production
     send_desktop_notification("maja", 1003, "Title", "Dinner; rm -rf /")
     (args,) = calls
-    assert args[0] == "runuser" and args[1] == "-u" and args[2] == "maja"
-    assert "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1003/bus" in args
+    assert args[0] == "systemd-run"
+    assert "--uid" in args and args[args.index("--uid") + 1] == "maja"
+    assert "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1003/bus" in "\n".join(args)
     assert args[-2:] == ["Title", "Dinner; rm -rf /"]  # message passed as one argv element
+    assert "runuser" not in args
 
 
 def test_send_desktop_notification_same_user_skips_runuser(monkeypatch):
@@ -173,11 +174,18 @@ def test_send_desktop_notification_same_user_skips_runuser(monkeypatch):
     monkeypatch.setattr("app.notify.os.geteuid", lambda: 1003)
     send_desktop_notification("maja", 1003, "Title", "hi")
     (args,) = calls
-    assert args[0] == "env"  # no runuser
-    assert "runuser" not in args
+    assert args[0] == "env"  # no runuser, no systemd-run
+    assert "runuser" not in args and "systemd-run" not in args
+
+
+def test_send_desktop_notification_non_root_other_user_rejected(monkeypatch):
+    monkeypatch.setattr("app.notify.os.geteuid", lambda: 1000)
+    with pytest.raises(NotifyError, match="must run as root"):
+        send_desktop_notification("maja", 1003, "Title", "hi")
 
 
 def test_send_desktop_notification_without_session_bus(monkeypatch):
     monkeypatch.setattr("app.notify.os.path.exists", lambda path: False)
+    monkeypatch.setattr("app.notify.os.geteuid", lambda: 1003)  # same-uid branch
     with pytest.raises(NotifyError, match="no session bus"):
         send_desktop_notification("maja", 1003, "Title", "hi")
