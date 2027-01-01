@@ -126,6 +126,24 @@ export function serverLabel(baseUrl: string): string {
   }
 }
 
+/**
+ * Reachability check for the login screen's online indicator.
+ * Any HTTP response — even 401 (auth required) — means the server is online;
+ * network errors and timeouts mean it is offline.
+ */
+export async function checkServerOnline(baseUrl: string, timeoutMs = 5000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(`${baseUrl}/api/v1/status`, { signal: controller.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export class TimekprApi {
   token: string | null = null;
   private baseUrl: string;

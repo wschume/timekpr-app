@@ -1,6 +1,12 @@
 /** The three screens (mirrors the old Compose Screens.kt). */
-import { useState, type ReactNode } from "react";
-import type { UserStatus, UserSummary } from "./api";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  checkServerOnline,
+  IS_NATIVE,
+  normalizeServerUrl,
+  type UserStatus,
+  type UserSummary,
+} from "./api";
 import {
   AppTitleBar,
   Card,
@@ -33,12 +39,50 @@ export function LoginScreen({
   onLogin: (password: string) => void;
 }) {
   const [password, setPassword] = useState("");
+  // Server reachability indicator. The check result is stored per-URL and the
+  // displayed status is derived during render (React-recommended pattern):
+  // null = hidden (invalid URL), "checking", or true/false.
+  const [check, setCheck] = useState<{ url: string; online: boolean } | null>(null);
+  const normalizedInput = normalizeServerUrl(serverUrl, IS_NATIVE);
+  const serverOnline: boolean | "checking" | null =
+    normalizedInput === null
+      ? null
+      : check !== null && check.url === normalizedInput
+        ? check.online
+        : "checking";
+  useEffect(() => {
+    if (normalizedInput === null) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void checkServerOnline(normalizedInput).then((ok) => {
+        if (!cancelled) setCheck({ url: normalizedInput, online: ok });
+      });
+    }, 600); // debounce while typing
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [normalizedInput]);
   return (
     <div className="screen">
       <AppTitleBar title="Timekpr Remote" theme={theme} onToggleTheme={onToggleTheme} />
       <div className="login-body">
         <h1 className="login-title">Timekpr Remote</h1>
         <p className="login-subtitle">{serverDisplay}</p>
+        {serverOnline !== null && (
+          <p
+            className={`server-status ${
+              serverOnline === true ? "online" : serverOnline === false ? "offline" : "checking"
+            }`}
+            role="status"
+          >
+            {serverOnline === true
+              ? "● Server online"
+              : serverOnline === false
+                ? "● Server offline — check the URL and your network"
+                : "○ Checking server…"}
+          </p>
+        )}
         <input
           className="text-field"
           type="url"

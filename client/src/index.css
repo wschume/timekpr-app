@@ -405,3 +405,18 @@ body {
   font-size: 13px;
   margin-top: 10px;
 }
+
+/* Server reachability indicator on the login screen */
+.server-status {
+  font-size: 0.9rem;
+  margin: 4px 0 12px;
+}
+.server-status.online {
+  color: var(--status-good);
+}
+.server-status.offline {
+  color: var(--status-bad);
+}
+.server-status.checking {
+  color: var(--status-warn);
+}
